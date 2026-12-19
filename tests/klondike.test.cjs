@@ -65,3 +65,41 @@ test('existing foundations remain valid and can return to the tableau', () => {
   assert.equal(n.found[1].length, 0);
   assert.equal(s.found[1].length, 1);
 });
+
+test('recycling costs 100; undo costs 50 and redo never refunds or charges again', () => {
+  const before={...blank(),waste:[0,1],score:180};
+  const recycle=G.recordScore(before,G.draw(before),100);
+  assert.equal(recycle.score,80);
+  assert.equal(String(recycle.stock),'1,0');
+  const undone=G.undoScore(recycle,before);
+  assert.equal(undone.state.score,30);
+  assert.equal(String(undone.state.waste),'0,1');
+  let redone=G.redoScore(undone.state,undone.redo);
+  assert.equal(redone.score,30);
+  for(let i=0;i<4;i++){
+    const round=G.undoScore(redone,undone.state);
+    redone=G.redoScore(round.state,round.redo);
+    assert.equal(redone.score,0);
+  }
+});
+test('undo reverses points from a move before charging 50; redo restores only its reversible points', () => {
+  const before={...blank(),score:90,waste:[13]};
+  const go=G.recordScore(before,G.move(before,{kind:'waste',i:0},found(2)));
+  assert.equal(go.score,100);
+  const undo=G.undoScore(go,before);
+  assert.equal(undo.state.score,40);
+  assert.equal(G.redoScore(undo.state,undo.redo).score,50);
+  const clipped=G.undoScore({...go,score:5},before);
+  assert.equal(G.redoScore(clipped.state,clipped.redo).score,5);
+});
+test('old and new undo/redo stacks retain only reversible scoring on refresh', () => {
+  const old=G.hydrateScores({state:{score:100},past:[{score:90}],future:[{score:95},{score:100}]});
+  assert.equal(old.state.scoreDelta,10);
+  assert.equal(old.future[0].scoreDelta,-5);
+  assert.equal(old.future[1].scoreDelta,0);
+  const recycled=G.recordScore({score:180},{score:180},100);
+  const restored=G.hydrateScores(JSON.parse(JSON.stringify({state:recycled,past:[{score:180,scoreDelta:0}],future:[]})));
+  assert.equal(restored.state.score,80);
+  assert.equal(restored.state.scoreDelta,0);
+  assert.equal(G.undoScore(restored.state,restored.past[0]).state.score,30);
+});
