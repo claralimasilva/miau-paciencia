@@ -122,3 +122,19 @@ test('a loaded Miau Luar face uses its complete printed artwork instead of HTML 
   assert.match(styles, /\.card-art\{[^}]*width:100%;height:100%;object-fit:contain/);
   assert.match(html, /img\.addEventListener\("load",\(\)=>b\.classList\.add\("illustrated"\)/);
 });
+
+test('quick foundation lookup only accepts exposed single cards and returns the first legal slot', () => {
+  const s=blank();
+  s.piles[0]=[{id:0,up:false},{id:14,up:true}];
+  assert.equal(G.foundationFor(s,pile(0,0)),null);
+  assert.equal(G.foundationFor(s,pile(0,1)),null);
+  s.found[3]=[13];
+  assert.equal(G.foundationFor(s,pile(0,1)).i,3);
+  assert.equal(G.foundationFor(s,found(3)),null);
+  s.piles[1]=[{id:13,up:true},{id:0,up:true}];
+  assert.equal(G.foundationFor(s,pile(1,0)),null);
+  s.waste=[39,26];
+  assert.equal(G.foundationFor(s,{kind:'waste',i:0}).i,0);
+  s.found[0]=[0];
+  assert.equal(G.foundationFor(s,{kind:'waste',i:0}).i,1);
+});
