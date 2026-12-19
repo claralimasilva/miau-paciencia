@@ -115,3 +115,10 @@ test('illustrated deck ships every face and the WebP reverse', () => {
     assert.equal(card.toString('ascii', 8, 12), 'WEBP', name);
   }
 });
+
+test('a loaded Miau Luar face uses its complete printed artwork instead of HTML pips or ranks', () => {
+  const styles = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.match(styles, /\.card\.illustrated>:is\(\.value,\.mid\)\{visibility:hidden\}/);
+  assert.match(styles, /\.card-art\{[^}]*width:100%;height:100%;object-fit:contain/);
+  assert.match(html, /img\.addEventListener\("load",\(\)=>b\.classList\.add\("illustrated"\)/);
+});
