@@ -45,11 +45,39 @@ n.score=Math.max(0,score+(b.kind==='found'?10:a.kind==='found'?-10:a.kind==='was
 function hint(s){let sources=[...s.piles.flatMap((p,i)=>p.flatMap((c,j)=>c.up?[{kind:"piles",i,j}]:[])),{kind:"waste",i:0}];
 for(const a of sources)for(let i=0;i<s.found.length;i++){const b={kind:"found",i};if(move(s,a,b))return [a,b];}
 for(const a of sources)for(let i=0;i<7;i++){const b={kind:"piles",i};if(a.kind==="piles"&&a.j===0&&!s.piles[i].length)continue;if(move(s,a,b))return [a,b];}return null;}
+const scoreOf=s=>s.score??0;
+function recordScore(previous,next,penalty=0){
+ const scoreDelta=scoreOf(next)-scoreOf(previous);
+ return {...next,score:Math.max(0,scoreOf(next)-penalty),scoreDelta};
+}
+function undoScore(current,previous){
+ const reversed=Math.max(0,scoreOf(current)-(current.scoreDelta??0));
+ return {
+  state:{...previous,score:Math.max(0,reversed-50)},
+  redo:{...current,scoreDelta:scoreOf(current)-reversed}
+ };
+}
+function redoScore(current,next){
+ const score=Math.max(0,scoreOf(current)+(next.scoreDelta??0));
+ return {...next,score,scoreDelta:score-scoreOf(current)};
+}
+function hydrateScores({state,past,future}){
+ let previous;
+ // Legacy saves have only endpoint scores. Traverse the undo stack,
+ // current board, then redo stack in chronological order just once.
+ function restore(entry){
+  const next={...entry,scoreDelta:entry.scoreDelta??(previous?scoreOf(entry)-scoreOf(previous):0)};
+  previous=entry;
+  return next;
+ }
+ return {past:past.map(restore),state:restore(state),future:[...future].reverse().map(restore).reverse()};
+}
 const won=s=>s.found.every(p=>p.length===13);
-const api={fresh,draw,move,cardsAt,hint,won,rank,red,suit};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
+const api={fresh,draw,move,cardsAt,hint,won,rank,red,suit,recordScore,undoScore,redoScore,hydrateScores};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
 })();</script><script>(()=>{"use strict";const $=id=>document.getElementById(id), K="miau-paciencia-v1", suits=["♣","♥","♠","♦"], names=["paus","copas","espadas","ouros"], ranks=["","A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 let prev;try{prev=JSON.parse(localStorage.getItem(K)||"null")}catch{}
 let state=prev?.state??Game.fresh(), past=prev?.past??[], future=prev?.future??[], elapsed=prev?.elapsed??0, theme=prev?.theme??"xp", deck=prev?.deck??"theme", paused=true, start=null, selected=null, clue=null, drag=null, hasGame=Boolean(prev?.state);
+({state,past,future}=Game.hydrateScores({state,past,future}));
 function time(){return elapsed+(start===null?0:Math.max(0,Date.now()-start))}
 function save(){if(!hasGame)return;try{localStorage.setItem(K,JSON.stringify({state,past,future,elapsed:time(),paused,theme,deck}))}catch{}}
 function tick(){const s=Math.floor(time()/1000);$("time").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
@@ -82,7 +110,7 @@ function paintStock(){
  const hasStock=state.stock.length>0;
  const stock=slot(hasStock?"":"↻",hasStock?"Virar uma carta do monte":"Recolher o descarte");
  if(hasStock){stock.classList.replace("slot","card");stock.classList.add("back");if(usesMiauDeck())decorate(stock,"verso.png");}
- stock.onclick=()=>{let next=Game.draw(state);if(next)apply(next);else status("O monte está vazio.")};
+ stock.onclick=()=>{let next=Game.draw(state);if(next)apply(next,null,state.stock.length?0:100);else status("O monte está vazio.")};
  return stock;
 }
 function paintWaste(){return state.waste.length?card(state.waste.at(-1),{kind:"waste",i:0}):slot("•","Descarte vazio")}
@@ -113,7 +141,7 @@ function render(){
  $("piles").replaceChildren(...state.piles.map((_,i)=>paintPile(i)));
  renderCounters();
 }
-function apply(n,refs){if(!n||paused)return false;past.push(state);if(past.length>120)past.shift();future=[];state=n;selected=clue=null;
+function apply(n,refs,penalty=0){if(!n||paused)return false;past.push(state);if(past.length>120)past.shift();future=[];state=Game.recordScore(state,n,penalty);selected=clue=null;
  if(Game.won(state)){elapsed=time();start=null;status("Você ganhou! Miau! 🐾");if(navigator.vibrate)navigator.vibrate(45);}
  else status("");
  if(refs){renderMove(refs);renderCounters()}else render();
@@ -156,8 +184,8 @@ window.addEventListener("pointerup",e=>{
  clearDrag();
 });
 window.addEventListener("pointercancel",clearDrag);
-$("undo").onclick=()=>{if(!past.length||paused)return;future.push(state);state=past.pop();if(start===null&&!Game.won(state))start=Date.now();selected=clue=null;status("Jogada desfeita.");render();save()};
-$("redo").onclick=()=>{if(!future.length||paused)return;past.push(state);state=future.pop();if(Game.won(state)){elapsed=time();start=null;}selected=clue=null;status(Game.won(state)?"Você ganhou! Miau! 🐾":"Jogada refeita.");render();save()};
+$("undo").onclick=()=>{if(!past.length||paused)return;const result=Game.undoScore(state,past.pop());future.push(result.redo);state=result.state;if(start===null&&!Game.won(state))start=Date.now();selected=clue=null;status("Jogada desfeita.");render();save()};
+$("redo").onclick=()=>{if(!future.length||paused)return;past.push(state);state=Game.redoScore(state,future.pop());if(Game.won(state)){elapsed=time();start=null;}selected=clue=null;status(Game.won(state)?"Você ganhou! Miau! 🐾":"Jogada refeita.");render();save()};
 $("hint").onclick=()=>{if(paused)return;if(Game.won(state)){status("Você já ganhou esta partida!");return;}clue=Game.hint(state);selected=null;render();status(clue?"Dica: mova a carta destacada para o espaço marcado.":state.stock.length||state.waste.length?"Dica: vire outra carta do monte.":"Não encontrei outra jogada. Tente Desfazer.")};
 $("pause").onclick=pauseGame;$("resume").onclick=resumeGame;$("paused").addEventListener("cancel",e=>e.preventDefault());
 $("settings").onclick=()=>show($("options"));$("closeOptions").onclick=()=>{close($("options"));if(paused)show($("paused"))};
