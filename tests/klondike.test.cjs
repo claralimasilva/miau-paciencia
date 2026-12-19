@@ -34,8 +34,34 @@ test('one-card draw, recycling, suit checks and a legal hint', () => {
   s.stock = [0, 13];
   const one = G.draw(s);
   assert.equal(one.waste.at(-1), 13);
-  assert.equal(G.move(one, { kind: 'waste', i: 0 }, found(0)), null);
-  assert.equal(G.hint(one)[1].i, 1);
-  assert.ok(G.move(one, { kind: 'waste', i: 0 }, found(1)));
+  assert.equal(G.hint(one)[1].i, 0);
+  for (let i = 0; i < 4; i++) assert.ok(G.move(one, { kind: 'waste', i: 0 }, found(i)));
   assert.equal(String(G.draw(G.draw(one)).stock), '0,13');
+});
+
+test('any Ace can choose a foundation; the next card must match its suit and rank', () => {
+  const s = blank();
+  const waste = { kind: 'waste', i: 0 };
+  s.waste = [15, 1, 14, 13];
+  let n = G.move(s, waste, found(3));
+  assert.equal(n.score, 10);
+  assert.equal(String(n.found[3]), '13');
+  assert.equal(G.hint(n)[1].i, 3);
+  assert.equal(G.move(n, waste, found(0)), null);
+  n = G.move(n, waste, found(3));
+  assert.equal(String(n.found[3]), '13,14');
+  assert.equal(G.move(n, waste, found(3)), null);
+  n.waste.pop();
+  assert.ok(G.move(n, waste, found(3)));
+});
+test('existing foundations remain valid and can return to the tableau', () => {
+  const s = blank();
+  s.found[1] = [13];
+  s.piles[2] = [{ id: 1, up: true }];
+  s.waste = [15];
+  assert.equal(G.move(s, { kind: 'waste', i: 0 }, found(1)), null);
+  const n = G.move(s, found(1), pile(2));
+  assert.equal(String(n.piles[2].map(card => card.id)), '1,13');
+  assert.equal(n.found[1].length, 0);
+  assert.equal(s.found[1].length, 1);
 });
