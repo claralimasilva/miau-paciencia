@@ -10,14 +10,14 @@ button{font:inherit;cursor:pointer;min-height:42px;border:1px solid #b9b49c;bord
 .card.red{color:var(--red)}.card .value{position:absolute;left:4px;top:1px;font:bold clamp(17px,4.7vw,34px)/1 Georgia,serif;white-space:nowrap}.card .mid{position:absolute;inset:28% 3% 5%;display:grid;place-items:center;font-size:clamp(18px,6vw,48px);line-height:1}.back{background:repeating-linear-gradient(45deg,#ffffff45 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,#ffffff25 0 1px,transparent 1px 5px),var(--back);border:3px solid #fff9e5;box-shadow:0 1px 2px #000b}.back .mid{color:#fff}
 .column{position:relative;min-width:0}.column .card:not(:first-child){margin-top:calc(-100% / .7 + var(--step))}.column .card.cover-next:not(:last-child)+.card{margin-top:calc(-100% / .7 + var(--down))}.card:focus-visible,.chosen,.hinted{outline:3px solid var(--mark);outline-offset:-2px;z-index:1}.hinted{box-shadow:0 0 9px 2px var(--mark)}
 dialog{max-width:min(91vw,360px);border:2px solid var(--trim);border-radius:12px;padding:19px;background:var(--panel);color:var(--ink);box-shadow:0 14px 35px #0007}dialog::backdrop{background:#000b}dialog h2{margin-top:0}dialog button{margin:4px 3px 0 0;border-color:#817d6b}dialog p{line-height:1.5}.hintText{color:#f4f9df}@media(prefers-reduced-motion:no-preference){.hinted{animation:glow .65s ease infinite alternate}@keyframes glow{from{box-shadow:none}to{box-shadow:0 0 8px 2px var(--mark)}}}
-.tools{position:fixed;z-index:5;bottom:0;left:0;right:0;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:var(--dark);border-top:1px solid #ffffff55}.tools button{min-width:0;padding:4px 1px;font-size:clamp(12px,3.35vw,16px);min-height:48px}.tools button::before{display:block;font-size:18px;line-height:20px}#new::before{content:'♠'}#pause::before{content:'Ⅱ'}#undo::before{content:'↶'}#redo::before{content:'↷'}#hint::before{content:'☀'}main{padding-bottom:95px}.card .value small{font-size:.68em;margin-left:1px}@media(max-width:350px){.card .value{left:2px;font-size:16px}} body.menu header,body.menu main{visibility:hidden}body.menu{background:var(--table)}#startMenu{width:min(88vw,350px);text-align:center;padding:26px 22px}#startMenu h2{margin:7px 0 19px;font-size:27px}#startMenu button{display:block;width:100%;margin:9px 0;min-height:48px}#homeNew{color:white;background:var(--top);border-color:transparent}.crest{font-size:40px}.drag-proxy{position:fixed;z-index:9;pointer-events:none;will-change:transform;contain:layout style}.drag-proxy .card{position:absolute;left:0;width:100%;pointer-events:none}.drag-from{opacity:.45}</style>
+.tools{position:fixed;z-index:5;bottom:0;left:0;right:0;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:var(--dark);border-top:1px solid #ffffff55}.tools button{min-width:0;padding:4px 1px;font-size:clamp(12px,3.35vw,16px);min-height:48px}.tools button::before{display:block;font-size:18px;line-height:20px}#new::before{content:'♠'}#pause::before{content:'Ⅱ'}#undo::before{content:'↶'}#redo::before{content:'↷'}#hint::before{content:'☀'}main{padding-bottom:95px}.card .value small{font-size:.68em;margin-left:1px}@media(max-width:350px){.card .value{left:2px;font-size:16px}} body.menu header,body.menu main{visibility:hidden}body.menu{background:var(--table)}#startMenu{width:min(88vw,350px);text-align:center;padding:26px 22px}#startMenu h2{margin:7px 0 19px;font-size:27px}#startMenu button{display:block;width:100%;margin:9px 0;min-height:48px}#homeNew{color:white;background:var(--top);border-color:transparent}.crest{font-size:40px}.drag-proxy{position:fixed;z-index:9;pointer-events:none;will-change:transform;contain:layout style}.drag-proxy .card{position:absolute;left:0;width:100%;pointer-events:none}.drag-from{opacity:.45}.card.illustrated{background:none;border-color:transparent;box-shadow:none}.card.illustrated :is(.mid,.value){visibility:hidden}.card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;visibility:hidden}.illustrated>.card-art{visibility:visible}.stock-count{position:relative;z-index:1;color:#fff;background:#351b2acc;border-radius:99px;padding:.15em .45em;font-size:.78em}.deck-buttons{display:flex;gap:5px;flex-wrap:wrap}.deck-buttons button[aria-pressed="true"]{outline:2px solid var(--top);outline-offset:1px}</style>
 <body class="menu"><header><h1>♠ Miau Paciência</h1><button type="button" id="settings" class="gear">⚙ Ajustes</button></header>
 <main><div class="wrap"><nav class="tools" aria-label="Comandos"><button id="new">Nova</button><button id="pause">Pausar</button><button id="undo">Desfazer</button><button id="redo">Refazer</button><button id="hint">Dica</button></nav>
 <div class="status"><small>Tempo <span id="time">00:00</span></small><small><span id="score">0</span> pontos</small><small id="moves"></small></div>
 <section class="grid upper" id="top" aria-label="Monte e fundações"></section>
 <section class="grid" id="piles" aria-label="Sete colunas de cartas"></section><p id="message" role="status"></p></div></main>
 <dialog id="startMenu" aria-labelledby="menuTitle"><div class="crest" aria-hidden="true">♠</div><h2 id="menuTitle">Miau Paciência</h2><button id="homeNew">Novo jogo</button><button id="homeContinue">Continuar jogo</button><p id="homeStatus" hidden>Você ainda não tem uma partida salva.</p></dialog><dialog id="paused"><h2>Partida pausada</h2><p>Suas cartas ficaram guardadas.</p><button id="resume" autofocus>Continuar</button><button id="goHome">Menu inicial</button></dialog>
-<dialog id="options"><h2>Ajustes</h2><p>Tema do jogo: <strong id="themeLabel"></strong></p><button id="xp">Clássico XP</button><button id="miau">Padrão Miau</button><p>Arraste a carta ou sequência até o destino.</p><button id="closeOptions">Voltar ao jogo</button></dialog>
+<dialog id="options"><h2>Ajustes</h2><p>Tema do jogo: <strong id="themeLabel"></strong></p><button id="xp">Clássico XP</button><button id="miau">Padrão Miau</button><p>Baralho</p><div class="deck-buttons"><button id="deckTheme">Do tema</button><button id="deckClassic">Clássico</button><button id="deckMiau">Ilustrado Miau</button></div><p>Arraste a carta ou sequência até o destino.</p><button id="closeOptions">Voltar ao jogo</button></dialog>
 <dialog id="reset"><h2>Começar outra partida?</h2><p>A partida atual será substituída.</p><button id="confirmNew">Nova partida</button><button id="cancelNew">Cancelar</button></dialog>
 <script>(()=>{"use strict";
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -48,9 +48,9 @@ const won=s=>s.found.every(p=>p.length===13);
 const api={fresh,draw,move,cardsAt,hint,won,rank,red,suit};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
 })();</script><script>(()=>{"use strict";const $=id=>document.getElementById(id), K="miau-paciencia-v1", suits=["♣","♥","♠","♦"], names=["paus","copas","espadas","ouros"], ranks=["","A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 let prev;try{prev=JSON.parse(localStorage.getItem(K)||"null")}catch{}
-let state=prev?.state??Game.fresh(), past=prev?.past??[], future=prev?.future??[], elapsed=prev?.elapsed??0, theme=prev?.theme??"xp", paused=true, start=null, selected=null, clue=null, drag=null, hasGame=Boolean(prev?.state);
+let state=prev?.state??Game.fresh(), past=prev?.past??[], future=prev?.future??[], elapsed=prev?.elapsed??0, theme=prev?.theme??"xp", deck=prev?.deck??"theme", paused=true, start=null, selected=null, clue=null, drag=null, hasGame=Boolean(prev?.state);
 function time(){return elapsed+(start===null?0:Math.max(0,Date.now()-start))}
-function save(){if(!hasGame)return;try{localStorage.setItem(K,JSON.stringify({state,past,future,elapsed:time(),paused,theme}))}catch{}}
+function save(){if(!hasGame)return;try{localStorage.setItem(K,JSON.stringify({state,past,future,elapsed:time(),paused,theme,deck}))}catch{}}
 function tick(){const s=Math.floor(time()/1000);$("time").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 const status=m=>$("message").textContent=m;
 function close(d){if(d.open)d.close()}
@@ -59,24 +59,30 @@ function pauseGame(){if(!hasGame||$("startMenu").open)return;if(!paused){elapsed
 function resumeGame(){close($("paused"));if(paused){paused=false;start=Game.won(state)?null:Date.now()}save();tick()}
 function key(a){return a.kind+":"+a.i+":"+(a.j??"")}
 function el(tag,cls){let x=document.createElement(tag);if(cls)x.className=cls;return x}
+function usesMiauDeck(){return deck==="miau"||(deck==="theme"&&theme==="miau")}
+function decorate(b,path){
+ const img=el("img","card-art");img.alt="";img.draggable=false;img.decoding="async";
+ img.addEventListener("load",()=>b.classList.add("illustrated"),{once:true});
+ img.src="cards/"+path;b.append(img);
+}
 function card(id,ref,back=false,next=false){
 const b=el("button","card "+(back?"back ":Game.red(id)?"red ":"")+(next?"cover-next ":""));b.type="button";
-if(back){b.setAttribute("aria-label","Carta virada");b.tabIndex=-1;b.dataset.covered="1";return b}
+if(back){b.setAttribute("aria-label","Carta virada");b.tabIndex=-1;b.dataset.covered="1";if(usesMiauDeck())decorate(b,"verso.png");return b}
 const rank=Game.rank(id), ss=Game.suit(id);
 b.setAttribute("aria-label",ranks[rank]+" de "+names[ss]);
 b.dataset.ref=JSON.stringify(ref);if(selected&&key(selected)===key(ref))b.classList.add("chosen");
 if(clue&&key(clue[0])===key(ref))b.classList.add("hinted");
 let a=el("span","value");a.textContent=ranks[rank];const suitMark=el("small");suitMark.textContent=suits[ss];a.append(suitMark);b.append(a);
-let c=el("span","mid");c.textContent=theme==="miau"&&rank>=11?["😺","😽","😸"][rank-11]:suits[ss];b.append(c);return b;
+let c=el("span","mid");c.textContent=theme==="miau"&&rank>=11?["😺","😽","😸"][rank-11]:suits[ss];b.append(c);if(usesMiauDeck())decorate(b,names[ss]+"/"+(rank===1?"as":ranks[rank])+".webp");return b;
 }
 function slot(txt,label,ref){const b=el("button","slot");b.type="button";b.textContent=txt;b.setAttribute("aria-label",label);if(ref)b.dataset.ref=JSON.stringify(ref);return b}
 function container(ref){const col=el("div","column");col.dataset.dest=JSON.stringify(ref);if(clue&&clue[1].kind===ref.kind&&clue[1].i===ref.i)col.classList.add("hinted");return col}
 function render(){
-document.body.classList.toggle("miau",theme==="miau");$("themeLabel").textContent=theme==="miau"?"Padrão Miau":"Clássico XP";
+document.body.classList.toggle("miau",theme==="miau");for(const [id,value] of [["deckTheme","theme"],["deckClassic","classic"],["deckMiau","miau"]])$(id).setAttribute("aria-pressed",String(deck===value));$("themeLabel").textContent=theme==="miau"?"Padrão Miau":"Clássico XP";
 $("top").replaceChildren();$("piles").replaceChildren();$("score").textContent=state.score??0;$("moves").textContent=state.moves+" jogada"+(state.moves===1?"":"s");
 $("undo").disabled=!past.length;$("redo").disabled=!future.length;
 let stock=slot(state.stock.length?String(state.stock.length):"↻",state.stock.length?"Virar uma carta do monte":"Recolher o descarte");
-if(state.stock.length){stock.classList.replace("slot","card");stock.classList.add("back");stock.style.textAlign="center";stock.style.color="white";}
+if(state.stock.length){stock.classList.replace("slot","card");stock.classList.add("back");stock.style.textAlign="center";stock.style.color="white";if(usesMiauDeck()){const count=el("span","stock-count");count.textContent=String(state.stock.length);stock.replaceChildren(count);decorate(stock,"verso.png");}}
 stock.onclick=()=>{let next=Game.draw(state);if(next)apply(next);else status("O monte está vazio.")};
 $("top").append(stock,state.waste.length?card(state.waste.at(-1),{kind:"waste",i:0}):slot("•","Descarte vazio"),el("span"));
 state.found.forEach((p,i)=>{const dst={kind:"found",i};let wrap=container(dst);wrap.append(p.length?card(p.at(-1),dst):slot(suits[i],"Fundação de "+names[i],dst));$("top").append(wrap)});
@@ -130,6 +136,7 @@ $("hint").onclick=()=>{if(paused)return;if(Game.won(state)){status("Você já ga
 $("pause").onclick=pauseGame;$("resume").onclick=resumeGame;$("paused").addEventListener("cancel",e=>e.preventDefault());
 $("settings").onclick=()=>show($("options"));$("closeOptions").onclick=()=>{close($("options"));if(paused)show($("paused"))};
 for(const t of ["xp","miau"])$(t).onclick=()=>{theme=t;render();save()};
+for(const [id,value] of [["deckTheme","theme"],["deckClassic","classic"],["deckMiau","miau"]])$(id).onclick=()=>{deck=value;render();save()};
 $("new").onclick=()=>show($("reset"));$("cancelNew").onclick=()=>{close($("reset"));if(paused&&!document.body.classList.contains("menu"))show($("paused"))};
 function showMenu(){
  if(!paused){elapsed=time();start=null;paused=true;}

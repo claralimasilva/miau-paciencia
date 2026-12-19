@@ -19,4 +19,6 @@ Abra `src/assets/index.html` em um navegador recente para jogar. Para rodar os t
 node --test tests/klondike.test.cjs
 ```
 
-O baralho ilustrado ainda não faz parte desta versão. Não há APK publicado nas Releases deste repositório.
+O baralho ilustrado contém 52 cartas e verso e pode ser usado em qualquer tema. Por padrão, Clássico XP usa o baralho tradicional e Padrão Miau usa o ilustrado.
+
+Veja os APKs de teste em [Releases](https://github.com/claralimasilva/miau-paciencia/releases). A prévia instala separadamente dos protótipos enviados antes e não importa as partidas deles.

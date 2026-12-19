@@ -1,4 +1,4 @@
-package app.clarals.miaupaciencia.testemenu;
+package app.clarals.miaupaciencia.preview;
 import android.app.Activity;
 import android.os.Bundle;
 import android.os.PowerManager;
@@ -30,9 +30,19 @@ public final class MainActivity extends Activity {
                 return !GAME.equals(request.getUrl().toString());
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                if(GAME.equals(request.getUrl().toString())){
-                    try { return new WebResourceResponse("text/html","UTF-8",getAssets().open("index.html")); }
-                    catch(IOException ignored) {}
+                android.net.Uri uri = request.getUrl();
+                if ("https".equals(uri.getScheme()) && "appassets.androidplatform.net".equals(uri.getHost())) {
+                    String path = uri.getPath();
+                    String mime = null;
+                    if ("/index.html".equals(path)) mime = "text/html";
+                    else if ("/cards/verso.png".equals(path)) mime = "image/png";
+                    else if (path != null && path.matches("/cards/(paus|copas|espadas|ouros)/(as|[2-9]|10|J|Q|K)[.]webp")) mime = "image/webp";
+                    if (mime != null) {
+                        try {
+                            return new WebResourceResponse(mime, mime.equals("text/html") ? "UTF-8" : null,
+                                    getAssets().open(path.substring(1)));
+                        } catch (IOException ignored) {}
+                    }
                 }
                 return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));
             }
