@@ -1,0 +1,93 @@
+name: Android APK
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/klondike.test.cjs
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build and verify with a throwaway CI-only key (not distributed)
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          export MIAU_PACIENCIA_KEYSTORE_FILE="$tmp/test.p12"
+          export MIAU_PACIENCIA_STORE_PASSWORD=ci-only-debug-password
+          export MIAU_PACIENCIA_KEY_ALIAS=ci
+          keytool -genkeypair -storetype PKCS12 -keystore "$MIAU_PACIENCIA_KEYSTORE_FILE" \
+            -storepass:env MIAU_PACIENCIA_STORE_PASSWORD -alias ci -keyalg RSA -keysize 2048 \
+            -validity 1 -dname 'CN=Miau Paciencia CI Only'
+          MIAU_PACIENCIA_CERT_SHA256="$(keytool -exportcert -storetype PKCS12 \
+            -keystore "$MIAU_PACIENCIA_KEYSTORE_FILE" -storepass:env MIAU_PACIENCIA_STORE_PASSWORD \
+            -alias ci | sha256sum | cut -d ' ' -f1)"
+          export MIAU_PACIENCIA_CERT_SHA256
+          bash scripts/build-android.sh "$tmp/verified"
+          if MIAU_PACIENCIA_CERT_SHA256="$(printf '%064d' 0)" \
+            bash scripts/build-android.sh "$tmp/rejected"; then
+            echo 'An incorrect certificate was accepted.' >&2
+            exit 1
+          fi
+          test ! -e "$tmp/rejected/miau-paciencia.apk"
+
+  candidate:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: android-signing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Verify and sign permanent Android candidate
+        env:
+          MIAU_PACIENCIA_KEYSTORE_B64: ${{ secrets.MIAU_PACIENCIA_KEYSTORE_B64 }}
+          MIAU_PACIENCIA_STORE_PASSWORD: ${{ secrets.MIAU_PACIENCIA_STORE_PASSWORD }}
+          MIAU_PACIENCIA_KEY_ALIAS: ${{ vars.MIAU_PACIENCIA_KEY_ALIAS }}
+          MIAU_PACIENCIA_CERT_SHA256: ${{ vars.MIAU_PACIENCIA_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${MIAU_PACIENCIA_KEYSTORE_B64:?Signing keystore secret missing}"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          export MIAU_PACIENCIA_KEYSTORE_FILE="$tmp/release.p12"
+          printf '%s' "$MIAU_PACIENCIA_KEYSTORE_B64" | base64 --decode > "$MIAU_PACIENCIA_KEYSTORE_FILE"
+          unset MIAU_PACIENCIA_KEYSTORE_B64
+          bash scripts/build-android.sh "$GITHUB_WORKSPACE/dist"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: miau-paciencia-candidato
+          path: |
+            dist/miau-paciencia.apk
+            dist/miau-paciencia.apk.sha256
+          retention-days: 5
+          if-no-files-found: error

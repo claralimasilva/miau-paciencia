@@ -1,4 +1,4 @@
-package app.clarals.miaupaciencia.preview;
+package app.clarals.miaupaciencia;
 import android.app.Activity;
 import android.os.Bundle;
 import android.os.Build;
