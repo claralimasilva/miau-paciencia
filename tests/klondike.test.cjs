@@ -103,3 +103,15 @@ test('old and new undo/redo stacks retain only reversible scoring on refresh', (
   assert.equal(restored.state.scoreDelta,0);
   assert.equal(G.undoScore(restored.state,restored.past[0]).state.score,30);
 });
+
+test('illustrated deck ships every face and the WebP reverse', () => {
+  const deck = resolve(__dirname, '../src/assets/cards');
+  const suits = ['paus','copas','espadas','ouros'];
+  const ranks = ['as','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  const art = [...suits.flatMap(suit => ranks.map(rank => `${suit}/${rank}.webp`)), 'verso.webp'];
+  for (const name of art) {
+    const card = readFileSync(resolve(deck, name));
+    assert.equal(card.toString('ascii', 0, 4), 'RIFF', name);
+    assert.equal(card.toString('ascii', 8, 12), 'WEBP', name);
+  }
+});

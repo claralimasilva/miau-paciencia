@@ -96,7 +96,7 @@ function decorate(b,path){
 }
 function card(id,ref,back=false,next=false){
 const b=el("button","card "+(back?"back ":Game.red(id)?"red ":"")+(next?"cover-next ":""));b.type="button";
-if(back){b.setAttribute("aria-label","Carta virada");b.tabIndex=-1;b.dataset.covered="1";if(usesMiauDeck())decorate(b,"verso.png");return b}
+if(back){b.setAttribute("aria-label","Carta virada");b.tabIndex=-1;b.dataset.covered="1";if(usesMiauDeck())decorate(b,"verso.webp");return b}
 const rank=Game.rank(id), ss=Game.suit(id);
 b.setAttribute("aria-label",ranks[rank]+" de "+names[ss]);
 b.dataset.ref=JSON.stringify(ref);if(selected&&key(selected)===key(ref))b.classList.add("chosen");
@@ -109,7 +109,7 @@ function container(ref){const col=el("div","column");col.dataset.dest=JSON.strin
 function paintStock(){
  const hasStock=state.stock.length>0;
  const stock=slot(hasStock?"":"↻",hasStock?"Virar uma carta do monte":"Recolher o descarte");
- if(hasStock){stock.classList.replace("slot","card");stock.classList.add("back");if(usesMiauDeck())decorate(stock,"verso.png");}
+ if(hasStock){stock.classList.replace("slot","card");stock.classList.add("back");if(usesMiauDeck())decorate(stock,"verso.webp");}
  stock.onclick=()=>{let next=Game.draw(state);if(next)apply(next,null,state.stock.length?0:100);else status("O monte está vazio.")};
  return stock;
 }

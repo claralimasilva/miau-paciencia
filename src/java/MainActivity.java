@@ -35,7 +35,7 @@ public final class MainActivity extends Activity {
                     String path = uri.getPath();
                     String mime = null;
                     if ("/index.html".equals(path)) mime = "text/html";
-                    else if ("/cards/verso.png".equals(path)) mime = "image/png";
+                    else if ("/cards/verso.webp".equals(path)) mime = "image/webp";
                     else if (path != null && path.matches("/cards/(paus|copas|espadas|ouros)/(as|[2-9]|10|J|Q|K)[.]webp")) mime = "image/webp";
                     if (mime != null) {
                         try {
