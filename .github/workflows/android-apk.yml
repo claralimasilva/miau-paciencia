@@ -28,7 +28,16 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/klondike.test.cjs
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Ensure Android SDK packages
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          : "${sdk:?Hosted runner Android SDK directory missing}"
+          if [[ ! -x "$sdk/build-tools/35.0.0/aapt2" || ! -f "$sdk/platforms/android-35/android.jar" ]]; then
+            manager="$(find "$sdk/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)"
+            [[ -n "$manager" && -x "$manager" ]]
+            "$manager" --sdk_root="$sdk" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
       - name: Build and verify with a throwaway CI-only key (not distributed)
         run: |
           set -euo pipefail
@@ -66,7 +75,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Ensure Android SDK packages
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          : "${sdk:?Hosted runner Android SDK directory missing}"
+          if [[ ! -x "$sdk/build-tools/35.0.0/aapt2" || ! -f "$sdk/platforms/android-35/android.jar" ]]; then
+            manager="$(find "$sdk/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)"
+            [[ -n "$manager" && -x "$manager" ]]
+            "$manager" --sdk_root="$sdk" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
       - name: Verify and sign permanent Android candidate
         env:
           MIAU_PACIENCIA_KEYSTORE_B64: ${{ secrets.MIAU_PACIENCIA_KEYSTORE_B64 }}
