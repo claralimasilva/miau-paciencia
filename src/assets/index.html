@@ -43,13 +43,52 @@ body.miau #pause::before{content:'Ⅱ'}body.miau .tools button:disabled{opacity:
 #deckImportStatus{font-size:.9rem;margin:5px 0 0}
 .victory-art{position:fixed;inset:0;width:100%;height:100%;z-index:12;pointer-events:none}
 .victory-skip{position:fixed;z-index:13;right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}
+#landscapeControls {display: none}
+/* Phone landscape: the board uses the whole viewport. Commands are
+   temporary overlays, so revealing them never reflows the cards. */
+@media (orientation: landscape) and (max-height: 540px) {
+  body {display: block}
+  main {
+    height: 100%;
+    padding: max(4px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
+  }
+  .wrap {max-width: max(340px, calc((100dvh - 106px) * 2.45 + 30px))}
+  .status {margin: 0 0 5px; padding: 0 82px 0 6px; min-height: 40px}
+  .status small {font-size: 12px}
+  #landscapeControls {
+    display: inline-block; position: fixed; z-index: 7;
+    top: max(4px, env(safe-area-inset-top)); right: max(5px, env(safe-area-inset-right));
+    min-height: 40px; font-size: 13px;
+  }
+  .grid {gap: clamp(3px, .55vw, 6px); --step: 21px; --down: 7px}
+  .upper {margin-bottom: 6px}
+  #message {min-height: 0; margin: 6px 0 0; font-size: 13px}
+  #message:empty {display: none}
+  header, .tools {display: none}
+  body.landscape-controls header:not([hidden]), body.landscape-controls .tools {
+    position: fixed; left: 0; right: 0;
+  }
+  body.landscape-controls header:not([hidden]) {
+    display: flex; top: 0; z-index: 6;
+    justify-content: flex-start;
+    padding: max(3px, env(safe-area-inset-top)) calc(90px + env(safe-area-inset-right)) 3px max(8px, env(safe-area-inset-left));
+  }
+  body.landscape-controls header h1 {font-size: clamp(17px, 3vw, 22px)}
+  body.landscape-controls .tools {
+    display: grid; bottom: 0;
+    padding-block-start: 3px;
+    padding-inline: max(5px, env(safe-area-inset-left)) max(5px, env(safe-area-inset-right));
+  }
+  .tools button {min-height: 42px; font-size: clamp(12px, 2vw, 15px)}
+  .tools button::before {display: inline-block; font-size: 16px; margin-inline-end: 3px}
+}
 </style>
-<body class="menu"><header><h1><span class="classic-mark" aria-hidden="true">♠</span><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="5" cy="9.5" rx="2.25" ry="3" transform="rotate(-22 5 9.5)"/><ellipse cx="10" cy="5.7" rx="2.2" ry="3"/><ellipse cx="15" cy="5.7" rx="2.2" ry="3"/><ellipse cx="20" cy="9.5" rx="2.25" ry="3" transform="rotate(22 20 9.5)"/><path d="M12 10c-2.5 0-3.3 2.4-5.7 4.3-4.4 3.5-1 7.1 2.4 5.5 2.6-1.3 4.5-1.3 7.1 0 3.4 1.6 6.8-2 2.4-5.5C15.8 12.4 14.5 10 12 10Z"/></svg></span>Miau Paciência</h1><div class="header-actions"><button type="button" id="scores" aria-label="Histórico de pontos" title="Histórico de pontos">🏆</button><button type="button" id="settings" class="gear">⚙ <span>Ajustes</span></button></div></header>
+<body class="menu"><header id="gameHeader"><h1><span class="classic-mark" aria-hidden="true">♠</span><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="5" cy="9.5" rx="2.25" ry="3" transform="rotate(-22 5 9.5)"/><ellipse cx="10" cy="5.7" rx="2.2" ry="3"/><ellipse cx="15" cy="5.7" rx="2.2" ry="3"/><ellipse cx="20" cy="9.5" rx="2.25" ry="3" transform="rotate(22 20 9.5)"/><path d="M12 10c-2.5 0-3.3 2.4-5.7 4.3-4.4 3.5-1 7.1 2.4 5.5 2.6-1.3 4.5-1.3 7.1 0 3.4 1.6 6.8-2 2.4-5.5C15.8 12.4 14.5 10 12 10Z"/></svg></span>Miau Paciência</h1><div class="header-actions"><button type="button" id="scores" aria-label="Histórico de pontos" title="Histórico de pontos">🏆</button><button type="button" id="settings" class="gear">⚙ <span>Ajustes</span></button></div></header>
 <main><div class="wrap">
-<div class="status"><small>Tempo <span id="time">00:00</span></small><small><span id="score">0</span> pontos</small><small id="moves"></small></div>
+<div class="status"><small>Tempo <span id="time">00:00</span></small><small><span id="score">0</span> pontos</small><small id="moves"></small><button id="landscapeControls" type="button" aria-expanded="false" aria-controls="gameHeader gameCommands">Controles</button></div>
 <section class="grid upper" id="top" aria-label="Monte e fundações"></section>
 <section class="grid" id="piles" aria-label="Sete colunas de cartas"></section><p id="message" role="status"></p></div></main>
-<nav class="tools" aria-label="Comandos"><button id="new">Nova</button><button id="pause">Pausar</button><button id="undo">Desfazer</button><button id="redo">Refazer</button><button id="hint">Dica</button></nav>
+<nav class="tools" id="gameCommands" aria-label="Comandos"><button id="new">Nova</button><button id="pause">Pausar</button><button id="undo">Desfazer</button><button id="redo">Refazer</button><button id="hint">Dica</button></nav>
 <dialog id="startMenu" aria-labelledby="menuTitle"><div class="crest" aria-hidden="true">♠</div><h2 id="menuTitle">Miau Paciência</h2><button id="homeNew">Novo jogo</button><button id="homeContinue">Continuar jogo</button><button id="homeScores">🏆 Histórico de pontos</button><p id="homeStatus" hidden>Você ainda não tem uma partida salva.</p></dialog><dialog id="paused"><h2>Partida pausada</h2><p>Suas cartas ficaram guardadas.</p><button id="resume" autofocus>Continuar</button><button id="goHome">Menu inicial</button></dialog>
 <dialog id="options"><h2>Ajustes</h2><p>Tema do jogo: <strong id="themeLabel"></strong></p><button id="xp">Clássico XP</button><button id="miau">Padrão Miau</button><p><strong>Frente das cartas</strong></p><div class="deck-buttons"><button id="deckTheme">Do tema</button><button id="deckClassic">Clássico</button><button id="deckMiau">Ilustrado Miau</button><button id="deckRetro">Retrô em pixel art</button><button id="deckLocal" hidden>Importado</button></div><div class="deck-import"><button id="importDeck">Importar baralho (PNG ou ZIP)</button><button id="removeDeck" hidden>Remover importado</button><input type="file" id="localDeckFile" accept="image/png,.zip,application/zip,application/x-zip-compressed" hidden></div>
 <p><label for="backStyle"><strong>Verso das cartas</strong></label></p><select id="backStyle" class="deck-select"><option value="theme">Do tema</option><option value="classic">Clássico</option><option value="miau">Miau Luar</option><option value="retro">Retrô em pixel art</option></select>
@@ -534,6 +573,7 @@ $("removeBack").onclick=()=>{
 };
 $("new").onclick=()=>{stopMotion();show($("reset"))};$("cancelNew").onclick=()=>{close($("reset"));if(paused&&!document.body.classList.contains("menu"))show($("paused"));else if(pendingFinish)scheduleFinish()};
 function showMenu(){
+ landscapeControls(false);
  if(!paused){elapsed=time();start=null;paused=true;}
  stopMotion();clue=null;close($("paused"));document.body.classList.add("menu");
  $("homeContinue").disabled=!hasGame;$("homeStatus").hidden=hasGame;
@@ -666,6 +706,19 @@ function celebrate(){
 window.addEventListener("resize",()=>{if(pendingFinish&&!paused)scheduleFinish()});
 main.addEventListener("scroll",()=>{if(pendingFinish&&!paused)scheduleFinish()},{passive:true});
 window.addEventListener("focus",()=>{if(pendingFinish&&!paused)scheduleFinish()});
+const landscape = matchMedia("(orientation: landscape) and (max-height: 540px)");
+function landscapeControls(open){
+ document.body.classList.toggle("landscape-controls",open);
+ $("landscapeControls").setAttribute("aria-expanded",String(open));
+ $("landscapeControls").textContent=open?"Fechar":"Controles";
+}
+$("landscapeControls").addEventListener("click",()=>landscapeControls(!document.body.classList.contains("landscape-controls")));
+landscape.addEventListener("change",()=>landscapeControls(false));
+window.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&!document.querySelector("dialog[open]")&&document.body.classList.contains("landscape-controls")){
+  landscapeControls(false);$("landscapeControls").focus();
+ }
+});
 window.pauseGame=pauseGame;
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame()});
 window.addEventListener("pagehide",()=>{stopMotion();if(!paused){elapsed=time();paused=true;start=null}save()});
