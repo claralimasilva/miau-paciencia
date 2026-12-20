@@ -27,6 +27,137 @@ public final class MainActivity extends Activity {
     private static final int MAX_IMPORT = 4 * 1024 * 1024;
     private WebView game;
     private int gestureLeft, gestureRight;
+
+    private static final String UPDATE_ROUTE = "https://appassets.androidplatform.net/native-update";
+    private static final String RELEASES = "https://github.com/claralimasilva/miau-paciencia/releases";
+    private static final long UPDATE_TTL_MS = 12L * 60 * 60 * 1000;
+    private boolean checkingUpdate, manualUpdateRequested, foreground;
+
+    private static int[] stableVersion(String version) {
+        if (version == null || !version.matches("(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})")) return null;
+        String[] fields = version.split("\\.");
+        return new int[]{Integer.parseInt(fields[0]), Integer.parseInt(fields[1]), Integer.parseInt(fields[2])};
+    }
+
+    private static int compareVersion(int[] first, int[] second) {
+        for (int i = 0; i < 3; i++) {
+            if (first[i] != second[i]) return Integer.compare(first[i], second[i]);
+        }
+        return 0;
+    }
+
+    private static String validatedTag(org.json.JSONObject release) throws IOException, org.json.JSONException {
+        String tag = release.getString("tag_name");
+        if (!tag.startsWith("v") || stableVersion(tag.substring(1)) == null
+                || release.getBoolean("draft") || release.getBoolean("prerelease")
+                || !release.getString("html_url").equals(RELEASES + "/tag/" + tag)) {
+            throw new IOException("Invalid release");
+        }
+        String assetName = "Miau-Paciencia-" + tag + ".apk";
+        org.json.JSONArray assets = release.getJSONArray("assets");
+        int matching = 0;
+        for (int i = 0; i < assets.length(); i++) {
+            org.json.JSONObject asset = assets.getJSONObject(i);
+            if (!assetName.equals(asset.optString("name"))) continue;
+            Object size = asset.opt("size");
+            if (!"uploaded".equals(asset.optString("state"))
+                    || !(size instanceof Integer || size instanceof Long)
+                    || asset.optLong("size") <= 0 || asset.optLong("size") > 150L * 1024 * 1024
+                    || !asset.optString("digest").matches("sha256:[0-9a-fA-F]{64}")) {
+                throw new IOException("Invalid APK metadata");
+            }
+            matching++;
+        }
+        if (matching != 1) throw new IOException("Missing or duplicated APK");
+        return tag;
+    }
+
+    private static String fetchLatestTag() throws Exception {
+        java.net.URL url = new java.net.URL("https://api.github.com/repos/claralimasilva/miau-paciencia/releases/latest");
+        javax.net.ssl.HttpsURLConnection connection = (javax.net.ssl.HttpsURLConnection) url.openConnection();
+        connection.setInstanceFollowRedirects(false);
+        connection.setConnectTimeout(4000);
+        connection.setReadTimeout(4000);
+        connection.setRequestProperty("Accept", "application/vnd.github+json");
+        connection.setRequestProperty("User-Agent", "Miau-Paciencia-Android");
+        long deadline = android.os.SystemClock.elapsedRealtime() + 10000;
+        try {
+            if (connection.getResponseCode() != 200 || connection.getContentLengthLong() > 256 * 1024) {
+                throw new IOException("Release unavailable");
+            }
+            try (InputStream stream = connection.getInputStream();
+                    ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[4096];
+                for (int count; (count = stream.read(buffer)) != -1;) {
+                    if (bytes.size() + count > 256 * 1024 || android.os.SystemClock.elapsedRealtime() > deadline) {
+                        throw new IOException("Release response too large or slow");
+                    }
+                    bytes.write(buffer, 0, count);
+                }
+                return validatedTag(new org.json.JSONObject(bytes.toString("UTF-8")));
+            }
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private void checkUpdates(boolean manual) {
+        if (manual) manualUpdateRequested = true;
+        if (checkingUpdate) return;
+        android.content.SharedPreferences prefs = getSharedPreferences("miau-update", MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        long previous = prefs.getLong("last_check", 0);
+        if (!manual && previous <= now && now - previous < UPDATE_TTL_MS) return;
+        prefs.edit().putLong("last_check", now).apply();
+        checkingUpdate = true;
+        if (manual) android.widget.Toast.makeText(this, "Verificando atualizações…", android.widget.Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            String tag = null;
+            int[] installed = null;
+            try {
+                installed = stableVersion(getPackageManager().getPackageInfo(getPackageName(), 0).versionName);
+                if (installed != null) tag = fetchLatestTag();
+            } catch (Exception ignored) {
+                // No network is required to play; explicit checks get a local fallback.
+            }
+            final String found = tag;
+            final boolean newer = found != null && compareVersion(stableVersion(found.substring(1)), installed) > 0;
+            runOnUiThread(() -> {
+                checkingUpdate = false;
+                boolean showResult = manualUpdateRequested;
+                manualUpdateRequested = false;
+                if (!foreground || isFinishing() || isDestroyed()) return;
+                if (showResult) {
+                    if (!newer) {
+                        android.widget.Toast.makeText(this, found != null ? "Você já está com a versão mais recente."
+                                : "Não foi possível verificar agora. Tente de novo quando estiver online.",
+                                android.widget.Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    prefs.edit().putString("notified_tag", found).apply();
+                    new android.app.AlertDialog.Builder(this).setTitle("Atualização disponível")
+                            .setMessage("Miau Paciência " + found.substring(1) + " está no GitHub.")
+                            .setNegativeButton("Agora não", null)
+                            .setPositiveButton("Baixar", (dialog, which) -> openApk(found)).show();
+                } else if (newer && !found.equals(prefs.getString("notified_tag", ""))) {
+                    prefs.edit().putString("notified_tag", found).apply();
+                    android.widget.Toast.makeText(this, "Nova versão do Miau Paciência. Veja Atualizar em Ajustes.",
+                            android.widget.Toast.LENGTH_LONG).show();
+                }
+            });
+        }, "miau-update-check").start();
+    }
+
+    private void openApk(String tag) {
+        String url = RELEASES + "/download/" + tag + "/Miau-Paciencia-" + tag + ".apk";
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
+        } catch (ActivityNotFoundException ignored) {
+            android.widget.Toast.makeText(this, "Não encontrei um navegador para abrir o GitHub.",
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void syncGestureInsets() {
         if (game != null) game.evaluateJavascript("if(window.setMiauGestureSideInsets)window.setMiauGestureSideInsets("+gestureLeft+","+gestureRight+")", null);
     }
@@ -105,10 +236,20 @@ public final class MainActivity extends Activity {
         });
         game.setWebViewClient(new WebViewClient(){
             @Override public void onPageFinished(WebView view, String url) {
-                if (GAME.equals(url)) syncGestureInsets();
+                if (GAME.equals(url)) {
+                    syncGestureInsets();
+                    view.evaluateJavascript("document.getElementById('checkAppUpdate').hidden=false", null);
+                    checkUpdates(false);
+                }
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !GAME.equals(request.getUrl().toString());
+                String destination = request.getUrl().toString();
+                if (request.isForMainFrame() && request.hasGesture() && GAME.equals(view.getUrl())
+                        && UPDATE_ROUTE.equals(destination)) {
+                    checkUpdates(true);
+                    return true;
+                }
+                return !GAME.equals(destination);
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 android.net.Uri uri = request.getUrl();
@@ -168,6 +309,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume(){
         super.onResume();
+        foreground = true;
         applyLandscapeSystemBars();
         preferSmoothDisplay();
     }
@@ -194,6 +336,7 @@ public final class MainActivity extends Activity {
         }
     }
     @Override protected void onPause(){
+        foreground = false;
         if(game!=null) game.evaluateJavascript("if (window.pauseGame) window.pauseGame();", null);
         super.onPause();
     }
