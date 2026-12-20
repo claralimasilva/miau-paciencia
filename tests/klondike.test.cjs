@@ -197,3 +197,13 @@ test("reads a ZIP with 52 named PNGs and multiple numbered backs; ignores unrela
   assert.throws(()=>D.decompose(zipSync({"cards.png":new Uint8Array(1048577)}),unzipSync),/grandes demais/);
   assert.throws(()=>D.pngDimensions(bytes),/PNG válido/);
 });
+test('landscape sizing fits both long revealed columns and mixed 19-card columns', () => {
+  const cases=[Array.from({length:7},(_,i)=>({up:i===6})),Array.from({length:8},()=>({up:true})),Array.from({length:19},(_,i)=>({up:i>=6}))];
+  const widths=cases.map(p=>G.landscapeCardWidth([p],840,284,5));
+  assert.ok(widths[0]>widths[1]&&widths[1]>widths[2]);
+  for(const [i,p] of cases.entries()){
+    const w=widths[i],weight=p.slice(0,-1).reduce((sum,c)=>sum+(c.up?.23:.08),0);
+    assert.ok(w*(2/.70+weight)<=284);
+    assert.ok(w*7+30<=840);
+  }
+});
