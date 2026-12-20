@@ -34,8 +34,107 @@ test('one-card draw, recycling, suit checks and a legal hint', () => {
   s.stock = [0, 13];
   const one = G.draw(s);
   assert.equal(one.waste.at(-1), 13);
-  assert.equal(G.move(one, { kind: 'waste', i: 0 }, found(0)), null);
-  assert.equal(G.hint(one)[1].i, 1);
-  assert.ok(G.move(one, { kind: 'waste', i: 0 }, found(1)));
+  assert.equal(G.hint(one)[1].i, 0);
+  for (let i = 0; i < 4; i++) assert.ok(G.move(one, { kind: 'waste', i: 0 }, found(i)));
   assert.equal(String(G.draw(G.draw(one)).stock), '0,13');
+});
+
+test('any Ace can choose a foundation; the next card must match its suit and rank', () => {
+  const s = blank();
+  const waste = { kind: 'waste', i: 0 };
+  s.waste = [15, 1, 14, 13];
+  let n = G.move(s, waste, found(3));
+  assert.equal(n.score, 10);
+  assert.equal(String(n.found[3]), '13');
+  assert.equal(G.hint(n)[1].i, 3);
+  assert.equal(G.move(n, waste, found(0)), null);
+  n = G.move(n, waste, found(3));
+  assert.equal(String(n.found[3]), '13,14');
+  assert.equal(G.move(n, waste, found(3)), null);
+  n.waste.pop();
+  assert.ok(G.move(n, waste, found(3)));
+});
+test('existing foundations remain valid and can return to the tableau', () => {
+  const s = blank();
+  s.found[1] = [13];
+  s.piles[2] = [{ id: 1, up: true }];
+  s.waste = [15];
+  assert.equal(G.move(s, { kind: 'waste', i: 0 }, found(1)), null);
+  const n = G.move(s, found(1), pile(2));
+  assert.equal(String(n.piles[2].map(card => card.id)), '1,13');
+  assert.equal(n.found[1].length, 0);
+  assert.equal(s.found[1].length, 1);
+});
+
+test('recycling costs 100; undo costs 50 and redo never refunds or charges again', () => {
+  const before={...blank(),waste:[0,1],score:180};
+  const recycle=G.recordScore(before,G.draw(before),100);
+  assert.equal(recycle.score,80);
+  assert.equal(String(recycle.stock),'1,0');
+  const undone=G.undoScore(recycle,before);
+  assert.equal(undone.state.score,30);
+  assert.equal(String(undone.state.waste),'0,1');
+  let redone=G.redoScore(undone.state,undone.redo);
+  assert.equal(redone.score,30);
+  for(let i=0;i<4;i++){
+    const round=G.undoScore(redone,undone.state);
+    redone=G.redoScore(round.state,round.redo);
+    assert.equal(redone.score,0);
+  }
+});
+test('undo reverses points from a move before charging 50; redo restores only its reversible points', () => {
+  const before={...blank(),score:90,waste:[13]};
+  const go=G.recordScore(before,G.move(before,{kind:'waste',i:0},found(2)));
+  assert.equal(go.score,100);
+  const undo=G.undoScore(go,before);
+  assert.equal(undo.state.score,40);
+  assert.equal(G.redoScore(undo.state,undo.redo).score,50);
+  const clipped=G.undoScore({...go,score:5},before);
+  assert.equal(G.redoScore(clipped.state,clipped.redo).score,5);
+});
+test('old and new undo/redo stacks retain only reversible scoring on refresh', () => {
+  const old=G.hydrateScores({state:{score:100},past:[{score:90}],future:[{score:95},{score:100}]});
+  assert.equal(old.state.scoreDelta,10);
+  assert.equal(old.future[0].scoreDelta,-5);
+  assert.equal(old.future[1].scoreDelta,0);
+  const recycled=G.recordScore({score:180},{score:180},100);
+  const restored=G.hydrateScores(JSON.parse(JSON.stringify({state:recycled,past:[{score:180,scoreDelta:0}],future:[]})));
+  assert.equal(restored.state.score,80);
+  assert.equal(restored.state.scoreDelta,0);
+  assert.equal(G.undoScore(restored.state,restored.past[0]).state.score,30);
+});
+
+test('illustrated deck ships every face and the WebP reverse', () => {
+  const deck = resolve(__dirname, '../src/assets/cards');
+  const suits = ['paus','copas','espadas','ouros'];
+  const ranks = ['as','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  const art = [...suits.flatMap(suit => ranks.map(rank => `${suit}/${rank}.webp`)), 'verso.webp'];
+  for (const name of art) {
+    const card = readFileSync(resolve(deck, name));
+    assert.equal(card.toString('ascii', 0, 4), 'RIFF', name);
+    assert.equal(card.toString('ascii', 8, 12), 'WEBP', name);
+  }
+});
+
+test('a loaded Miau Luar face uses its complete printed artwork instead of HTML pips or ranks', () => {
+  const styles = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.match(styles, /\.card\.illustrated>:is\(\.value,\.mid\)\{visibility:hidden\}/);
+  assert.match(styles, /\.card-art\{[^}]*width:100%;height:100%;object-fit:contain/);
+  assert.match(html, /img\.addEventListener\("load",\(\)=>b\.classList\.add\("illustrated"\)/);
+});
+
+test('quick foundation lookup only accepts exposed single cards and returns the first legal slot', () => {
+  const s=blank();
+  s.piles[0]=[{id:0,up:false},{id:14,up:true}];
+  assert.equal(G.foundationFor(s,pile(0,0)),null);
+  assert.equal(G.foundationFor(s,pile(0,1)),null);
+  s.found[3]=[13];
+  assert.equal(G.foundationFor(s,pile(0,1)).i,3);
+  assert.equal(G.foundationFor(s,found(3)),null);
+  s.piles[1]=[{id:13,up:true},{id:0,up:true}];
+  assert.equal(G.foundationFor(s,pile(1,0)),null);
+  s.waste=[39,26];
+  assert.equal(G.foundationFor(s,{kind:'waste',i:0}).i,0);
+  s.found[0]=[0];
+  assert.equal(G.foundationFor(s,{kind:'waste',i:0}).i,1);
 });

@@ -4,7 +4,7 @@ Paciência Klondike de uma carta, em português. Desenvolvido para Android, sem 
 - **Padrão Miau**: mesa lilás e figuras felinas.
 - O app abre em Novo jogo ou Continuar jogo. Arraste a carta ou sequência até o destino. Pausa, desfazer, refazer e dicas ficam no rodapé.
 - As cartas, o relógio, o tema e até 120 jogadas ficam no próprio aparelho. Ao sair, o tempo para; toque em Continuar ao voltar.
-- Este código corresponde a uma edição de teste separada. Antes de lançar a edição oficial, configure uma chave permanente com backup e um identificador estável. Não inclua chaves em arquivos do projeto.
+- A linha permanente usa o pacote **app.clarals.miaupaciencia**. Veja o [guia de assinatura Android](docs/android-signing.md) antes de gerar um APK para distribuição.
  
 ## Código
 `src/assets/index.html` contém regras e apresentação offline. `src/java/MainActivity.java` é a tela Android nativa que carrega a página local sem fazer requisições de rede. Android mínimo 8.0. Este protótipo não integra o Miau SDK.

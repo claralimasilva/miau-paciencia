@@ -1,6 +1,10 @@
-package app.clarals.miaupaciencia.preview;
+package app.clarals.miaupaciencia;
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Build;
+import android.graphics.Insets;
+import android.view.WindowInsets;
+import android.view.View;
 import android.os.PowerManager;
 import android.view.Display;
 import android.view.WindowManager;
@@ -12,6 +16,10 @@ import java.io.IOException;
 public final class MainActivity extends Activity {
     private static final String GAME = "https://appassets.androidplatform.net/index.html";
     private WebView game;
+    private int gestureLeft, gestureRight;
+    private void syncGestureInsets() {
+        if (game != null) game.evaluateJavascript("if(window.setMiauGestureSideInsets)window.setMiauGestureSideInsets("+gestureLeft+","+gestureRight+")", null);
+    }
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().setStatusBarColor(Color.rgb(7,60,36));
@@ -25,7 +33,21 @@ public final class MainActivity extends Activity {
         cfg.setAllowContentAccess(false);
         cfg.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         cfg.setJavaScriptCanOpenWindowsAutomatically(false);
+        if (Build.VERSION.SDK_INT >= 29) game.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener(){
+            @Override public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
+            Insets sides = Build.VERSION.SDK_INT >= 30
+                    ? insets.getInsets(WindowInsets.Type.systemGestures())
+                    : insets.getSystemGestureInsets();
+            gestureLeft = sides.left;
+            gestureRight = sides.right;
+            syncGestureInsets();
+            return insets;
+            }
+        });
         game.setWebViewClient(new WebViewClient(){
+            @Override public void onPageFinished(WebView view, String url) {
+                if (GAME.equals(url)) syncGestureInsets();
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !GAME.equals(request.getUrl().toString());
             }
@@ -35,7 +57,7 @@ public final class MainActivity extends Activity {
                     String path = uri.getPath();
                     String mime = null;
                     if ("/index.html".equals(path)) mime = "text/html";
-                    else if ("/cards/verso.png".equals(path)) mime = "image/png";
+                    else if ("/cards/verso.webp".equals(path)) mime = "image/webp";
                     else if (path != null && path.matches("/cards/(paus|copas|espadas|ouros)/(as|[2-9]|10|J|Q|K)[.]webp")) mime = "image/webp";
                     if (mime != null) {
                         try {
@@ -48,6 +70,7 @@ public final class MainActivity extends Activity {
             }
         });
         setContentView(game);
+        game.requestApplyInsets();
         game.loadUrl(GAME);
     }
     @Override protected void onResume(){

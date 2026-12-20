@@ -1,0 +1,221 @@
+name: Android APK
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ['src/AndroidManifest.xml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/klondike.test.cjs
+      - name: Ensure Android SDK packages
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          : "${sdk:?Hosted runner Android SDK directory missing}"
+          if [[ ! -x "$sdk/build-tools/35.0.0/aapt2" || ! -f "$sdk/platforms/android-35/android.jar" ]]; then
+            manager="$(find "$sdk/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)"
+            [[ -n "$manager" && -x "$manager" ]]
+            "$manager" --sdk_root="$sdk" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+      - name: Build and verify with a throwaway CI-only key (not distributed)
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          export MIAU_PACIENCIA_KEYSTORE_FILE="$tmp/test.p12"
+          export MIAU_PACIENCIA_STORE_PASSWORD=ci-only-debug-password
+          export MIAU_PACIENCIA_KEY_ALIAS=ci
+          keytool -genkeypair -storetype PKCS12 -keystore "$MIAU_PACIENCIA_KEYSTORE_FILE" \
+            -storepass:env MIAU_PACIENCIA_STORE_PASSWORD -alias ci -keyalg RSA -keysize 2048 \
+            -validity 1 -dname 'CN=Miau Paciencia CI Only'
+          MIAU_PACIENCIA_CERT_SHA256="$(keytool -exportcert -storetype PKCS12 \
+            -keystore "$MIAU_PACIENCIA_KEYSTORE_FILE" -storepass:env MIAU_PACIENCIA_STORE_PASSWORD \
+            -alias ci | sha256sum | cut -d ' ' -f1)"
+          export MIAU_PACIENCIA_CERT_SHA256
+          bash scripts/build-android.sh "$tmp/verified"
+          if MIAU_PACIENCIA_CERT_SHA256="$(printf '%064d' 0)" \
+            bash scripts/build-android.sh "$tmp/rejected"; then
+            echo 'An incorrect certificate was accepted.' >&2
+            exit 1
+          fi
+          test ! -e "$tmp/rejected/miau-paciencia.apk"
+
+  candidate:
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: android-signing
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.version.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Ensure Android SDK packages
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          : "${sdk:?Hosted runner Android SDK directory missing}"
+          if [[ ! -x "$sdk/build-tools/35.0.0/aapt2" || ! -f "$sdk/platforms/android-35/android.jar" ]]; then
+            manager="$(find "$sdk/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)"
+            [[ -n "$manager" && -x "$manager" ]]
+            "$manager" --sdk_root="$sdk" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+      - name: Read stable Android version
+        id: version
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import xml.etree.ElementTree as ET
+
+          app = ET.parse("src/AndroidManifest.xml").getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          assert app.get("package") == "app.clarals.miaupaciencia"
+          version = app.get(android + "versionName", "")
+          build = app.get(android + "versionCode", "")
+          if not re.fullmatch(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)", version):
+              raise SystemExit("A release needs a stable Android version (x.y.z).")
+          if not re.fullmatch(r"[1-9][0-9]{0,9}", build) or int(build) > 2100000000:
+              raise SystemExit("Invalid Android versionCode.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"version={version}", file=output)
+              print(f"build={build}", file=output)
+          PY
+      - name: Verify and sign permanent Android candidate
+        env:
+          MIAU_PACIENCIA_KEYSTORE_B64: ${{ secrets.MIAU_PACIENCIA_KEYSTORE_B64 }}
+          MIAU_PACIENCIA_STORE_PASSWORD: ${{ secrets.MIAU_PACIENCIA_STORE_PASSWORD }}
+          MIAU_PACIENCIA_KEY_ALIAS: ${{ vars.MIAU_PACIENCIA_KEY_ALIAS }}
+          MIAU_PACIENCIA_CERT_SHA256: ${{ vars.MIAU_PACIENCIA_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${MIAU_PACIENCIA_KEYSTORE_B64:?Signing keystore secret missing}"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          export MIAU_PACIENCIA_KEYSTORE_FILE="$tmp/release.p12"
+          printf '%s' "$MIAU_PACIENCIA_KEYSTORE_B64" | base64 --decode > "$MIAU_PACIENCIA_KEYSTORE_FILE"
+          unset MIAU_PACIENCIA_KEYSTORE_B64
+          bash scripts/build-android.sh "$GITHUB_WORKSPACE/dist"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: miau-paciencia-candidato
+          path: |
+            dist/miau-paciencia.apk
+            dist/miau-paciencia.apk.sha256
+          retention-days: 5
+          if-no-files-found: error
+
+
+  publish:
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && github.ref_protected
+    needs: candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: miau-paciencia-candidato
+          path: dist
+      - name: Publish the verified APK and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.candidate.outputs.version }}
+          ANDROID_BUILD: ${{ needs.candidate.outputs.build }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          apk="Miau-Paciencia-$tag.apk"
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$ANDROID_BUILD" =~ ^[1-9][0-9]{0,9}$ ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" == "$GITHUB_SHA" ]]
+          (cd dist &&
+            [[ "$(cut -c 67- miau-paciencia.apk.sha256)" == "miau-paciencia.apk" ]] &&
+            sha256sum --check --strict miau-paciencia.apk.sha256 &&
+            mv miau-paciencia.apk "$apk" &&
+            sha256sum "$apk" > "$apk.sha256")
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            existing_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')"
+            [[ "$existing_sha" == "$GITHUB_SHA" ]] ||
+              { echo "::error::Existing tag points to another commit. Bump the version."; exit 1; }
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets |
+              jq -e --arg apk "$apk" '(.isDraft | not) and (.isPrerelease | not) and
+                ([.assets[] | select(.size > 0) | .name] | sort) ==
+                  [$apk, ($apk + ".sha256")]' >/dev/null
+            tmp="$(mktemp -d)"
+            trap 'rm -rf "$tmp"' EXIT
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern $apk \
+              --pattern $apk.sha256 --dir "$tmp"
+            (cd "$tmp" &&
+              [[ "$(cut -c 67- "$apk.sha256")" == "$apk" ]] &&
+              sha256sum --check --strict $apk.sha256)
+            echo "This exact version is already published; nothing changed."
+            exit 0
+          fi
+          history="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100")"
+          jq -e --arg ver "$VERSION" --argjson build "$ANDROID_BUILD" '
+            add // [] | all(
+              .[] | select((.draft | not) and (.prerelease | not) and
+                (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")));
+              ((.tag_name[1:] | split(".") | map(tonumber)) <
+                ($ver | split(".") | map(tonumber))) and
+              ((.body // "" | try (capture("Código Android: (?<code>[0-9]+)\\.").code | tonumber)
+                catch 0) // 0) < $build
+            )
+          ' <<< "$history" >/dev/null ||
+            { echo "::error::Stable version and Android build number must increase."; exit 1; }
+          # Creating the ref (not updating it) fails even if only the tag exists.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Miau Paciência $VERSION" --draft \
+            --notes "APK Android 8+. Pacote permanente app.clarals.miaupaciencia. Código Android: $ANDROID_BUILD." \
+            dist/$apk dist/$apk.sha256
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets |
+            jq -e --arg apk "$apk" '.isDraft and (.isPrerelease | not) and
+              ([.assets[] | select(.size > 0) | .name] | sort) ==
+                [$apk, ($apk + ".sha256")]' >/dev/null
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')" == "$GITHUB_SHA" ]]
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern $apk \
+            --pattern $apk.sha256 --dir "$tmp"
+          cmp dist/$apk.sha256 "$tmp/$apk.sha256"
+          (cd "$tmp" && sha256sum --check --strict $apk.sha256)
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets,url |
+            jq -er 'select((.isDraft | not) and (.isPrerelease | not) and (.assets | length == 2)) | .url'
