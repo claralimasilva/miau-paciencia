@@ -231,3 +231,15 @@ test('single-pink-corner art and non-XP dimensions are unchanged', () => {
   assert.equal(G.clearLegacyBackCorners(pixels, 70, 96), false);
   assert.equal(pixels[3], 255);
 });
+
+test('old 2× imports clear only corner-connected magenta, leaving neighboring artwork', () => {
+  const w=142,h=192,pixels=new Uint8ClampedArray(w*h*4);
+  const colors=[[255,0,255,255],[255,10,255,255]];
+  const set=(x,y,c=0)=>pixels.set(colors[c],(y*w+x)*4);
+  const alpha=(x,y)=>pixels[(y*w+x)*4+3];
+  for(const [x,y] of [[0,0],[w-1,0],[0,h-1],[w-1,h-1],[1,0],[2,0],[3,0],[0,1],[0,2],[0,3],[3,3],[25,0],[42,42]])set(x,y);
+  set(1,1,1);
+  assert.equal(G.clearLegacyBackCorners(pixels,w,h),true);
+  for(const [x,y] of [[0,0],[3,0],[0,3],[w-1,h-1]])assert.equal(alpha(x,y),0);
+  for(const [x,y] of [[1,1],[3,3],[25,0],[42,42]])assert.equal(alpha(x,y),255);
+});

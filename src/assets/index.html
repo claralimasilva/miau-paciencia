@@ -5,7 +5,7 @@ body.miau{--top:#6a4385;--panel:#fff0f5;--ink:#43284d;--trim:#e5aed7;--table:#63
 header{background:linear-gradient(180deg,#ffffff23,transparent),var(--top);padding:12px 15px;border-bottom:3px solid var(--dark);display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-size:clamp(19px,5vw,28px);margin:0}.gear{width:auto}
 html{overflow:hidden;overscroll-behavior:none}body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;overscroll-behavior:none}main{background:radial-gradient(ellipse at 50% 45%,#ffffff0b,transparent 70%),var(--table);min-height:0;overflow:auto;overscroll-behavior:none;padding:12px 6px 20px}.wrap{max-width:850px;margin:auto}.tools{display:flex;flex-wrap:wrap;gap:6px;margin:0 4px 10px}
 button{font:inherit;cursor:pointer;min-height:42px;border:1px solid #b9b49c;border-radius:7px;background:var(--panel);color:var(--ink);font-weight:700;padding:6px 9px;touch-action:manipulation}button:disabled{opacity:.55;cursor:default}button:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
-.status{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:650;background:var(--dark);border-radius:8px;padding:7px 10px;margin:0 4px 15px}.status small{font-size:14px}#message{min-height:46px;margin:12px 4px 0;color:#fff;font-size:15px}
+.game-hud{max-width:850px;margin-inline:auto}.status{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:650;background:var(--dark);border-radius:8px;padding:7px 10px;margin:0 4px 15px}.status small{font-size:14px}#message{min-height:46px;margin:12px 4px 0;color:#fff;font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,10px);--step:clamp(20px,5vw,32px);--down:clamp(9px,2.8vw,15px)}.upper{margin-bottom:18px}main{overflow-anchor:none}.slot,.card{aspect-ratio: .70;width:100%;min-height:0;padding:0;display:block;position:relative;touch-action:none}.slot,.card.back{touch-action:pan-y}.slot{color:#f5fff8;border:1.5px dashed #e2f7e399;background:#0003;font-size:clamp(17px,5vw,36px)}.card{background:var(--card);color:var(--cardink);border:1px solid #30382e;border-radius:5px;box-shadow:1px 2px 2px #0007;text-align:left}
 .card.red{color:var(--red)}.card .value{position:absolute;left:4px;top:1px;font:bold clamp(17px,4.7vw,34px)/1 Georgia,serif;white-space:nowrap}.card .mid{position:absolute;inset:28% 3% 5%;display:grid;place-items:center;font-size:clamp(18px,6vw,48px);line-height:1}.back{background:repeating-linear-gradient(45deg,#ffffff45 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,#ffffff25 0 1px,transparent 1px 5px),var(--back);border:3px solid #fff9e5;box-shadow:0 1px 2px #000b}.back .mid{color:#fff}
 .column{position:relative;min-width:0}.column .card:not(:first-child){margin-top:calc(-100% / .7 + var(--step))}.column .card.cover-next:not(:last-child)+.card{margin-top:calc(-100% / .7 + var(--down))}.card:focus-visible,.chosen,.hinted{outline:3px solid var(--mark);outline-offset:-2px;z-index:1}.hinted{box-shadow:0 0 9px 2px var(--mark)}
@@ -55,12 +55,12 @@ body.miau #pause::before{content:'Ⅱ'}body.miau .tools button:disabled{opacity:
     padding: max(4px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
   }
   .wrap {max-width: var(--fit-board,100%)}
-  .status {margin: 0 0 5px; padding: 0 82px 0 6px; min-height: 40px}
-  .status small {font-size: 12px}
+  .game-hud {display: flex; align-items: center; gap: 5px; margin-bottom: 5px}
+  .status {flex: 1; flex-wrap: wrap; margin: 0; padding: 5px 6px; min-height: 40px}
+  .status small {font-size: .8125rem}
   #landscapeControls {
-    display: inline-block; position: fixed; z-index: 7;
-    top: max(4px, env(safe-area-inset-top)); right: max(5px, env(safe-area-inset-right));
-    min-height: 40px; font-size: 13px;
+    display: inline-block; position: relative; z-index: 7;
+    min-height: 40px; font-size: .8125rem; overflow-wrap: anywhere;
   }
   .grid {gap: clamp(3px, .55vw, 6px); --step: var(--fit-up,21px); --down: var(--fit-down,7px)}
   .card .value {font-size: clamp(9px, calc(var(--fit-card,72px) * .19), 24px)}
@@ -72,9 +72,9 @@ body.miau #pause::before{content:'Ⅱ'}body.miau .tools button:disabled{opacity:
     position: fixed; left: 0; right: 0;
   }
   body.landscape-controls header:not([hidden]) {
-    display: flex; top: 0; z-index: 6;
+    display: flex; top: var(--game-hud-end, 50px); z-index: 6;
     justify-content: flex-start;
-    padding: max(3px, env(safe-area-inset-top)) calc(90px + env(safe-area-inset-right)) 3px max(8px, env(safe-area-inset-left));
+    padding: 3px max(5px, env(safe-area-inset-right)) 3px max(8px, env(safe-area-inset-left));
   }
   body.landscape-controls header h1 {font-size: clamp(17px, 3vw, 22px)}
   body.landscape-controls .tools {
@@ -90,38 +90,40 @@ body.miau #pause::before{content:'Ⅱ'}body.miau .tools button:disabled{opacity:
 @media (orientation: landscape) and (min-width: 720px) and (min-height: 260px) and (max-height: 540px) {
   main {
     --hud-inset: max(6px, env(safe-area-inset-left));
-    padding-left: calc(var(--hud-inset) + 89px);
+    --hud-width: clamp(98px, 7rem, 160px);
+    padding-left: calc(var(--hud-inset) + var(--hud-width) + 8px);
   }
-  .status {
+  .game-hud {
     position: fixed;
     left: var(--hud-inset); top: max(8px, env(safe-area-inset-top));
-    width: 82px; min-height: 0; margin: 0; padding: 7px;
-    flex-direction: column; align-items: flex-start; justify-content: flex-start;
-    gap: 5px; z-index: 2;
+    width: var(--hud-width); max-height: calc(100dvh - 16px - env(safe-area-inset-bottom));
+    flex-direction: column; align-items: stretch; overflow-y: auto;
+  }
+  .status {
+    flex: none; min-height: 0; padding: 7px;
+    flex-direction: column; align-items: flex-start; gap: 5px;
     overflow-wrap: anywhere;
   }
-  .status small {font-size: 12px}
-  .status small:first-child span {display: block}
-  #landscapeControls {
-    left: var(--hud-inset); right: auto;
-    top: calc(max(8px, env(safe-area-inset-top)) + 96px);
-    width: 82px;
+  body.landscape-controls header:not([hidden]) {
+    top: 0;
+    left: calc(max(6px, env(safe-area-inset-left)) + clamp(98px, 7rem, 160px) + 8px);
+    padding-right: max(5px, env(safe-area-inset-right));
   }
 }
 </style>
 <body class="menu"><header id="gameHeader"><h1><span class="classic-mark" aria-hidden="true">♠</span><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="5" cy="9.5" rx="2.25" ry="3" transform="rotate(-22 5 9.5)"/><ellipse cx="10" cy="5.7" rx="2.2" ry="3"/><ellipse cx="15" cy="5.7" rx="2.2" ry="3"/><ellipse cx="20" cy="9.5" rx="2.25" ry="3" transform="rotate(22 20 9.5)"/><path d="M12 10c-2.5 0-3.3 2.4-5.7 4.3-4.4 3.5-1 7.1 2.4 5.5 2.6-1.3 4.5-1.3 7.1 0 3.4 1.6 6.8-2 2.4-5.5C15.8 12.4 14.5 10 12 10Z"/></svg></span>Miau Paciência</h1><div class="header-actions"><button type="button" id="scores" aria-label="Histórico de pontos" title="Histórico de pontos">🏆</button><button type="button" id="settings" class="gear">⚙ <span>Ajustes</span></button></div></header>
-<main><div class="wrap">
-<div class="status" role="group" aria-label="Informações da partida"><small>Tempo <span id="time">00:00</span></small><small><span id="score">0</span> pontos</small><small id="moves"></small></div><button id="landscapeControls" type="button" aria-expanded="false" aria-controls="gameHeader gameCommands">Controles</button>
+<main>
+<div class="game-hud"><div class="status" role="group" aria-label="Informações da partida"><small>Tempo <span id="time">00:00</span></small><small><span id="score">0</span> pontos</small><small id="moves"></small></div><button id="landscapeControls" type="button" aria-expanded="false" aria-controls="gameHeader gameCommands">Controles</button></div><div class="wrap">
 <section class="grid upper" id="top" aria-label="Monte e fundações"></section>
 <section class="grid" id="piles" aria-label="Sete colunas de cartas"></section><p id="message" role="status"></p></div></main>
 <nav class="tools" id="gameCommands" aria-label="Comandos"><button id="new">Nova</button><button id="pause">Pausar</button><button id="undo">Desfazer</button><button id="redo">Refazer</button><button id="hint">Dica</button></nav>
 <dialog id="startMenu" aria-labelledby="menuTitle"><div class="crest" aria-hidden="true">♠</div><h2 id="menuTitle">Miau Paciência</h2><button id="homeNew">Novo jogo</button><button id="homeContinue">Continuar jogo</button><button id="homeScores">🏆 Histórico de pontos</button><p id="homeStatus" hidden>Você ainda não tem uma partida salva.</p></dialog><dialog id="paused"><h2>Partida pausada</h2><p>Suas cartas ficaram guardadas.</p><button id="resume" autofocus>Continuar</button><button id="goHome">Menu inicial</button></dialog>
 <dialog id="options"><h2>Ajustes</h2><p>Tema do jogo: <strong id="themeLabel"></strong></p><button id="xp">Clássico XP</button><button id="miau">Padrão Miau</button><p><strong>Frente das cartas</strong></p><div class="deck-buttons"><button id="deckTheme">Do tema</button><button id="deckClassic">Clássico</button><button id="deckMiau">Ilustrado Miau</button><button id="deckRetro">Retrô em pixel art</button><button id="deckLocal" hidden>Importado</button></div><div class="deck-import"><button id="importDeck">Importar baralho (PNG ou ZIP)</button><button id="removeDeck" hidden>Remover importado</button><input type="file" id="localDeckFile" accept="image/png,.zip,application/zip,application/x-zip-compressed" hidden></div>
 <p><label for="backStyle"><strong>Verso das cartas</strong></label></p><select id="backStyle" class="deck-select"><option value="theme">Do tema</option><option value="classic">Clássico</option><option value="miau">Miau Luar</option><option value="retro">Retrô em pixel art</option></select>
-<div class="deck-import"><button id="importBack">Importar verso (PNG ou ZIP)</button><button id="removeBack" hidden>Remover verso importado</button></div><p id="deckImportStatus" role="status"></p><p>Arraste a carta ou sequência até o destino.</p><button id="closeOptions">Voltar ao jogo</button></dialog>
+<div class="deck-import"><button id="importBack">Importar verso (PNG ou ZIP)</button><button id="removeBack" hidden>Remover verso importado</button></div><p id="deckImportStatus" role="status"></p><p>Arraste a carta ou sequência até o destino.</p><p><a id="checkAppUpdate" href="https://appassets.androidplatform.net/native-update" hidden>Atualizar</a></p><button id="closeOptions">Voltar ao jogo</button></dialog>
 <dialog id="scoreHistory" aria-labelledby="scoreTitle"><h2 id="scoreTitle">Histórico de pontos</h2><p id="scoreBest"></p><ol class="score-list" id="scoreEntries"></ol><button id="closeScores">Voltar</button></dialog>
 <dialog id="victory" aria-labelledby="winTitle"><h2 id="winTitle">Você ganhou! Miau! 🐾</h2><p id="winScore"></p><button id="winNew">Novo jogo</button><button id="winScores">Ver histórico</button><button id="winClose">Voltar ao tabuleiro</button></dialog>
-<dialog id="reset"><h2>Começar outra partida?</h2><p>A partida atual será substituída.</p><button id="confirmNew">Nova partida</button><button id="cancelNew">Cancelar</button></dialog>
+<dialog id="reset"><h2>Começar outra partida?</h2><p>Ao confirmar, uma partida ainda não vencida será registrada como derrota.</p><button id="confirmNew">Nova partida</button><button id="cancelNew">Cancelar</button></dialog>
 <script>(()=>{"use strict";
 const clone=x=>JSON.parse(JSON.stringify(x));
 const red=id=>Math.floor(id/13)%2===1, rank=id=>id%13+1, suit=id=>Math.floor(id/13);
@@ -209,17 +211,22 @@ function landscapeCardWidth(piles,width,height,gap){
  return Math.max(1,Math.floor(Math.min(byHeight,byWidth)));
 }
 function clearLegacyBackCorners(rgba,width,height){
- // XP's 71×96 backs use an opaque magenta transparency key. Remove
- // only the four 2×2 corner blocks when all four outer pixels match.
- if(width!==71||height!==96||rgba.length!==width*height*4)return false;
+ // Both original XP and previously imported nearest-neighbor 2× copies.
+ const radius=width===71&&height===96?2:width===142&&height===192?4:0;
+ if(!radius||rgba.length!==width*height*4)return false;
  const pixel=(x,y)=>(y*width+x)*4;
  const isKey=i=>rgba[i]===255&&rgba[i+1]===0&&rgba[i+2]===255&&rgba[i+3]===255;
  const corners=[[0,0],[width-1,0],[0,height-1],[width-1,height-1]];
  if(!corners.every(([x,y])=>isKey(pixel(x,y))))return false;
  for(const [x,y] of corners){
-  for(let j=0;j<2;j++)for(let k=0;k<2;k++){
-   const i=pixel(x+(x?-k:k),y+(y?-j:j));
-   if(isKey(i))rgba[i+3]=0;
+  const connected=[[0,0]];
+  for(let c=0;c<connected.length;c++){
+   const [dx,dy]=connected[c],i=pixel(x+(x?-dx:dx),y+(y?-dy:dy));
+   if(!isKey(i))continue;
+   rgba[i+3]=0;
+   for(const [nx,ny] of [[dx-1,dy],[dx+1,dy],[dx,dy-1],[dx,dy+1]]){
+    if(nx>=0&&ny>=0&&nx<radius&&ny<radius)connected.push([nx,ny]);
+   }
   }
  }
  return true;
@@ -289,14 +296,15 @@ function prepareImportedBack(source){
   const original=new Image();
   original.onerror=()=>resolve(source);
   original.onload=()=>{
-   if(original.naturalWidth!==71||original.naturalHeight!==96){resolve(source);return;}
+   const {naturalWidth:w,naturalHeight:h}=original;
+   if(!((w===71&&h===96)||(w===142&&h===192))){resolve(source);return;}
    try{
-    const canvas=document.createElement("canvas");canvas.width=71;canvas.height=96;
+    const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
     const ctx=canvas.getContext("2d",{willReadFrequently:true});
     if(!ctx){resolve(source);return;}
     ctx.drawImage(original,0,0);
-    const bitmap=ctx.getImageData(0,0,71,96);
-    if(!Game.clearLegacyBackCorners(bitmap.data,71,96)){resolve(source);return;}
+    const bitmap=ctx.getImageData(0,0,w,h);
+    if(!Game.clearLegacyBackCorners(bitmap.data,w,h)){resolve(source);return;}
     ctx.putImageData(bitmap,0,0);resolve(canvas.toDataURL("image/png"));
    }catch(_){resolve(source);}
   };
@@ -465,7 +473,7 @@ function requestDraw(){
 }
 function tryFoundation(ref,source){
  const dest=Game.foundationFor(state,ref);
- if(!dest)return;
+ if(!dest){status("Nenhuma fundação aceita esta carta agora. Arraste para uma coluna ou toque em Dica.");return;}
  const origin={node:visualCard(source),rect:source.getBoundingClientRect()};
  if(apply(Game.move(state,ref,dest),[ref,dest]))animateFlight(origin,$("top").children[dest.i+3].firstElementChild);
 }
@@ -495,8 +503,9 @@ board.addEventListener("pointerdown",e=>{
 window.addEventListener("pointermove",e=>{
  const d=drag;if(!d||d.pointer!==e.pointerId)return;
  const dx=e.clientX-d.x,dy=e.clientY-d.y;
+ const tapSlop=e.pointerType==="touch"?10:7;
  if(!d.proxy){
-  if(Math.hypot(dx,dy)<7)return;
+  if(Math.hypot(dx,dy)<tapSlop)return;
   lastTap=null;
   if(d.stock){clearDrag();return;}
   clue=null;document.querySelectorAll(".hinted").forEach(el=>el.classList.remove("hinted"));
@@ -517,7 +526,7 @@ window.addEventListener("pointerup",e=>{
  touches.delete(e.pointerId);
  const d=drag;if(!d||d.pointer!==e.pointerId)return;
  const hit=document.elementFromPoint(e.clientX,e.clientY);
- const tapped=!d.proxy&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<7&&performance.now()-d.time<500&&!nearEdge(e);
+ const tapped=!d.proxy&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<(e.pointerType==="touch"?10:7)&&performance.now()-d.time<400&&!nearEdge(e);
  if(d.proxy){
   const target=hit?.closest("[data-dest]");
   if(target&&!nearEdge(e)){const dest=JSON.parse(target.dataset.dest);apply(Game.move(state,d.ref,dest),[d.ref,dest]);}
@@ -529,8 +538,12 @@ window.addEventListener("pointerup",e=>{
  if(!tapped||hit?.closest("[data-ref]")!==source){lastTap=null;return;}
  const now=performance.now(),coord={x:e.clientX,y:e.clientY};
  const tag=key(d.ref)+":"+d.ids[0]+":"+e.pointerType;
- if(lastTap?.tag===tag&&now-lastTap.time<=340&&Math.hypot(coord.x-lastTap.x,coord.y-lastTap.y)<=14){
-  lastTap=null;tryFoundation(d.ref,source);
+ const touch=e.pointerType==="touch";
+ if(lastTap?.tag===tag&&now-lastTap.time<=(touch?450:350)&&Math.hypot(coord.x-lastTap.x,coord.y-lastTap.y)<=(touch?24:14)){
+  lastTap=null;
+  if(d.ref.kind==="found")status("Esta carta já está na fundação.");
+  else if(d.ids.length!==1)status("Dê dois toques na última carta da coluna ou arraste a sequência.");
+  else tryFoundation(d.ref,source);
  }else lastTap={tag,time:now,...coord};
 });
 window.addEventListener("pointercancel",e=>{touches.delete(e.pointerId);lastTap=null;clearDrag();});
@@ -657,7 +670,14 @@ function showMenu(){
 }
 function leaveMenu(){close($("startMenu"));document.body.classList.remove("menu")}
 function newGame(){close($("victory"));gameId=newId();pendingFinish=false;hasGame=true;state=Game.fresh();past=[];future=[];elapsed=0;paused=false;start=Date.now();selected=clue=null;leaveMenu();close($("reset"));close($("paused"));status("");render();save()}
-$("confirmNew").onclick=newGame;$("goHome").onclick=showMenu;
+$("confirmNew").onclick=()=>{
+ if(!$("reset").open)return;
+ if(hasGame&&!Game.won(state)){
+  const at=Date.now();
+  results=Game.addResult(results,{id:gameId,outcome:"loss",score:state.score??0,elapsed:time(),moves:state.moves,at});
+ }
+ newGame();
+};$("goHome").onclick=showMenu;
 $("homeNew").onclick=()=>{if(hasGame&&!Game.won(state)){close($("startMenu"));show($("reset"))}else newGame()};
 $("homeContinue").onclick=()=>{if(hasGame){leaveMenu();render();resumeGame()}};
 $("startMenu").addEventListener("cancel",e=>e.preventDefault());
@@ -682,7 +702,7 @@ function scheduleFinish(){
 function recordWin(){
  elapsed=time();start=null;pendingFinish=false;
  if(results.some(r=>r.id===gameId)){$("message").textContent="Você ganhou! Miau! 🐾";return;}
- results=Game.addResult(results,{id:gameId,score:state.score??0,elapsed,moves:state.moves,at:Date.now()});
+ results=Game.addResult(results,{id:gameId,outcome:"win",score:state.score??0,elapsed,moves:state.moves,at:Date.now()});
  status("Você ganhou! Miau! 🐾");
  navigator.vibrate?.(45);
  clearTimeout(winTimer);winTimer=setTimeout(()=>{winTimer=null;celebrate()},250);
@@ -690,12 +710,13 @@ function recordWin(){
 function openScores(returnTo){
  historyReturn=returnTo;close($(returnTo));
  stopMotion();
- $("scoreBest").textContent=results.length?"Recorde: "+Math.max(...results.map(r=>r.score)).toLocaleString("pt-BR")+" pontos":"Nenhuma vitória registrada ainda.";
+ const wins=results.filter(r=>r.outcome!=="loss");
+ $("scoreBest").textContent=wins.length?"Melhor vitória: "+Math.max(...wins.map(r=>r.score)).toLocaleString("pt-BR")+" pontos":"Nenhuma vitória registrada ainda.";
  $("scoreEntries").replaceChildren(...results.map(r=>{
   const row=el("li"), label=el("strong"), points=el("b"), details=el("span");
-  label.textContent=new Date(r.at).toLocaleDateString("pt-BR");
+  label.textContent=r.outcome==="loss"?"Derrota":"Vitória";
   points.textContent=r.score.toLocaleString("pt-BR")+" pontos";
-  details.textContent=new Date(r.at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+" · "+durationText(r.elapsed)+" · "+r.moves+" jogadas";
+  details.textContent=new Date(r.at).toLocaleDateString("pt-BR")+" · "+new Date(r.at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+" · "+durationText(r.elapsed)+" · "+r.moves+" jogadas";
   row.append(label,points,details);return row;
  }));
  show($("scoreHistory"));
@@ -789,7 +810,9 @@ function fitLandscape(){
  const num=v=>parseFloat(v)||0;
  const hspace=main.clientWidth-num(style.paddingLeft)-num(style.paddingRight);
  const top=$("top"), gap=num(getComputedStyle(top).columnGap);
- const bars=[document.querySelector(".status"),$("message")];
+ const hud=document.querySelector(".game-hud");
+ document.body.style.setProperty("--game-hud-end",hud.getBoundingClientRect().bottom+3+"px");
+ const bars=[hud,$("message")];
  const barsHeight=bars.reduce((total,bar)=>{
   const css=getComputedStyle(bar);if(css.display==="none"||css.position==="fixed")return total;
   return total+bar.getBoundingClientRect().height+num(css.marginTop)+num(css.marginBottom);
@@ -804,7 +827,7 @@ function fitLandscape(){
 }
 const landscapeFitObserver=new ResizeObserver(fitLandscape);
 landscapeFitObserver.observe(main);
-landscapeFitObserver.observe(document.querySelector(".status"));
+landscapeFitObserver.observe(document.querySelector(".game-hud"));
 landscapeFitObserver.observe($("message"));
 function landscapeControls(open){
  document.body.classList.toggle("landscape-controls",open);
