@@ -19,15 +19,40 @@ dialog{max-width:min(91vw,360px);border:2px solid var(--trim);border-radius:12px
 .flight-turn>.card{backface-visibility:hidden}
 .flight-turn>.flight-front{transform:rotateY(180deg)}
 .flight-arrival{visibility:hidden!important}
+/* Miau chrome stays separate from the Clássico XP theme. */
+.brand-mark{display:none}
+body.miau header{background:linear-gradient(135deg,#fff1f7,#edddfa 76%,#f5dcf1);color:#442751;border-bottom:2px solid #dca8d5;padding:9px 10px;gap:5px}
+body.miau header h1{display:flex;align-items:center;gap:6px;font-weight:800;letter-spacing:-.035em;font-size:clamp(16px,4.7vw,28px)}
+body.miau .classic-mark{display:none}body.miau .brand-mark{display:grid;place-items:center;background:#efd1ed;border-radius:12px;width:31px;height:31px;flex:none}
+.brand-mark svg{width:21px;height:21px}
+.header-actions{display:flex;gap:4px;flex:none}
+body.miau .header-actions button{border:1px solid #ddbddf;border-radius:14px;background:#fff8fc;color:#532e63;box-shadow:0 2px 0 #be96c234}
+#scores{min-width:42px}
+body.miau .tools{border-top:2px solid #b98abd;background:linear-gradient(180deg,#f9e5f2,#ecd7f7);gap:4px}
+body.miau .tools button{background:#fff7fc;border:1px solid #dfbadf;border-radius:12px;box-shadow:0 2px 0 #b78cba3d;color:#532e63}
+body.miau .tools button::before{color:#744087}
+body.miau #new::before{content:'✚'}body.miau #hint::before{content:'✦'}
+body.miau #pause::before{content:'Ⅱ'}body.miau .tools button:disabled{opacity:.55}
+.score-list{list-style:none;padding:0;margin:12px 0;max-height:42dvh;overflow:auto}
+.score-list li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;border-bottom:1px solid var(--trim);padding:8px 2px}
+.score-list li span{grid-column:1/-1;font-size:.85rem}
+.retro-art{background-image:url(cards/retro.png);background-size:1300% 500%;image-rendering:pixelated}
+.local-deck-art{background-size:1300% 400%;image-rendering:pixelated}
+.deck-import{margin:9px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+#deckImportStatus{font-size:.9rem;margin:5px 0 0}
+.victory-art{position:fixed;inset:0;width:100%;height:100%;z-index:12;pointer-events:none}
+.victory-skip{position:fixed;z-index:13;right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}
 </style>
-<body class="menu"><header><h1>♠ Miau Paciência</h1><button type="button" id="settings" class="gear">⚙ Ajustes</button></header>
+<body class="menu"><header><h1><span class="classic-mark" aria-hidden="true">♠</span><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="5" cy="9.5" rx="2.25" ry="3" transform="rotate(-22 5 9.5)"/><ellipse cx="10" cy="5.7" rx="2.2" ry="3"/><ellipse cx="15" cy="5.7" rx="2.2" ry="3"/><ellipse cx="20" cy="9.5" rx="2.25" ry="3" transform="rotate(22 20 9.5)"/><path d="M12 10c-2.5 0-3.3 2.4-5.7 4.3-4.4 3.5-1 7.1 2.4 5.5 2.6-1.3 4.5-1.3 7.1 0 3.4 1.6 6.8-2 2.4-5.5C15.8 12.4 14.5 10 12 10Z"/></svg></span>Miau Paciência</h1><div class="header-actions"><button type="button" id="scores" aria-label="Histórico de pontos" title="Histórico de pontos">🏆</button><button type="button" id="settings" class="gear">⚙ <span>Ajustes</span></button></div></header>
 <main><div class="wrap">
 <div class="status"><small>Tempo <span id="time">00:00</span></small><small><span id="score">0</span> pontos</small><small id="moves"></small></div>
 <section class="grid upper" id="top" aria-label="Monte e fundações"></section>
 <section class="grid" id="piles" aria-label="Sete colunas de cartas"></section><p id="message" role="status"></p></div></main>
 <nav class="tools" aria-label="Comandos"><button id="new">Nova</button><button id="pause">Pausar</button><button id="undo">Desfazer</button><button id="redo">Refazer</button><button id="hint">Dica</button></nav>
-<dialog id="startMenu" aria-labelledby="menuTitle"><div class="crest" aria-hidden="true">♠</div><h2 id="menuTitle">Miau Paciência</h2><button id="homeNew">Novo jogo</button><button id="homeContinue">Continuar jogo</button><p id="homeStatus" hidden>Você ainda não tem uma partida salva.</p></dialog><dialog id="paused"><h2>Partida pausada</h2><p>Suas cartas ficaram guardadas.</p><button id="resume" autofocus>Continuar</button><button id="goHome">Menu inicial</button></dialog>
-<dialog id="options"><h2>Ajustes</h2><p>Tema do jogo: <strong id="themeLabel"></strong></p><button id="xp">Clássico XP</button><button id="miau">Padrão Miau</button><p>Baralho</p><div class="deck-buttons"><button id="deckTheme">Do tema</button><button id="deckClassic">Clássico</button><button id="deckMiau">Ilustrado Miau</button></div><p>Arraste a carta ou sequência até o destino.</p><button id="closeOptions">Voltar ao jogo</button></dialog>
+<dialog id="startMenu" aria-labelledby="menuTitle"><div class="crest" aria-hidden="true">♠</div><h2 id="menuTitle">Miau Paciência</h2><button id="homeNew">Novo jogo</button><button id="homeContinue">Continuar jogo</button><button id="homeScores">🏆 Histórico de pontos</button><p id="homeStatus" hidden>Você ainda não tem uma partida salva.</p></dialog><dialog id="paused"><h2>Partida pausada</h2><p>Suas cartas ficaram guardadas.</p><button id="resume" autofocus>Continuar</button><button id="goHome">Menu inicial</button></dialog>
+<dialog id="options"><h2>Ajustes</h2><p>Tema do jogo: <strong id="themeLabel"></strong></p><button id="xp">Clássico XP</button><button id="miau">Padrão Miau</button><p>Baralho</p><div class="deck-buttons"><button id="deckTheme">Do tema</button><button id="deckClassic">Clássico</button><button id="deckMiau">Ilustrado Miau</button><button id="deckRetro">Retrô em pixel art</button><button id="deckLocal" hidden>Importado</button></div><div class="deck-import"><button id="importDeck">Importar cartas PNG</button><button id="removeDeck" hidden>Remover importado</button><input type="file" id="localDeckFile" accept="image/png" hidden></div><p id="deckImportStatus" role="status"></p><p>Arraste a carta ou sequência até o destino.</p><button id="closeOptions">Voltar ao jogo</button></dialog>
+<dialog id="scoreHistory" aria-labelledby="scoreTitle"><h2 id="scoreTitle">Histórico de pontos</h2><p id="scoreBest"></p><ol class="score-list" id="scoreEntries"></ol><button id="closeScores">Voltar</button></dialog>
+<dialog id="victory" aria-labelledby="winTitle"><h2 id="winTitle">Você ganhou! Miau! 🐾</h2><p id="winScore"></p><button id="winNew">Novo jogo</button><button id="winScores">Ver histórico</button><button id="winClose">Voltar ao tabuleiro</button></dialog>
 <dialog id="reset"><h2>Começar outra partida?</h2><p>A partida atual será substituída.</p><button id="confirmNew">Nova partida</button><button id="cancelNew">Cancelar</button></dialog>
 <script>(()=>{"use strict";
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -93,22 +118,63 @@ function foundationFor(s,ref){
  return null;
 }
 const won=s=>s.found.every(p=>p.length===13);
-const api={fresh,draw,move,cardsAt,hint,won,rank,red,suit,foundationFor,recordScore,undoScore,redoScore,hydrateScores};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
+function finishPlan(s){
+ // Never draw hidden cards or choose an otherwise consequential move for the player.
+ if(won(s)||s.stock.length||s.waste.length>1||s.piles.some(p=>p.some(c=>!c.up)))return [];
+ let current=s;
+ const plan=[];
+ while(!won(current)&&plan.length<52){
+  const sources=current.piles.flatMap((p,i)=>p.length?[{kind:"piles",i,j:p.length-1}]:[]);
+  if(current.waste.length)sources.push({kind:"waste",i:0});
+  const step=sources.map(a=>[a,foundationFor(current,a)]).find(([,b])=>b);
+  if(!step)return [];
+  plan.push(step);current=move(current,...step);
+ }
+ return won(current)?plan:[];
+}
+function xpSpriteTile(id){
+ return [rank(id)-1,[0,2,3,1][suit(id)]];
+}
+function addResult(results,result){
+ return results.some(r=>r.id===result.id)?results:[result,...results];
+}
+const api={fresh,draw,move,cardsAt,hint,won,rank,red,suit,foundationFor,recordScore,undoScore,redoScore,hydrateScores,finishPlan,addResult,xpSpriteTile};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
 })();</script><script>(()=>{"use strict";const $=id=>document.getElementById(id), K="miau-paciencia-v1", suits=["♣","♥","♠","♦"], names=["paus","copas","espadas","ouros"], ranks=["","A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 let prev;try{prev=JSON.parse(localStorage.getItem(K)||"null")}catch{}
 let state=prev?.state??Game.fresh(), past=prev?.past??[], future=prev?.future??[], elapsed=prev?.elapsed??0, theme=prev?.theme??"xp", deck=prev?.deck??"theme", paused=true, start=null, selected=null, clue=null, hasGame=Boolean(prev?.state);
 ({state,past,future}=Game.hydrateScores({state,past,future}));
+const newId=()=>globalThis.crypto?.randomUUID?.()??String(Date.now())+"-"+Math.random();
+const LOCAL_DECK="miau-paciencia-deck-png";
+let localDeck=null;try{localDeck=localStorage.getItem(LOCAL_DECK)}catch{}
+if(!localDeck&&deck==="local")deck="theme";
+let gameId=prev?.gameId??newId(), results=Array.isArray(prev?.results)?prev.results:[], pendingFinish=!!prev?.pendingFinish;
+let autoTimer=null, celebration=null, winTimer=null, historyReturn=null;
+const durationText=ms=>{const sec=Math.max(0,Math.floor(ms/1000));return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0")};
 function time(){return elapsed+(start===null?0:Math.max(0,Date.now()-start))}
-function save(){if(!hasGame)return;try{localStorage.setItem(K,JSON.stringify({state,past,future,elapsed:time(),paused,theme,deck}))}catch{}}
-function tick(){const s=Math.floor(time()/1000);$("time").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function save(){if(!hasGame)return;try{localStorage.setItem(K,JSON.stringify({state,past,future,elapsed:time(),paused,theme,deck,gameId,results,pendingFinish}))}catch{}}
+function tick(){$("time").textContent=durationText(time())}
 const status=m=>$("message").textContent=m;
 function close(d){if(d.open)d.close()}
+for(const id of ["options","reset"]){
+ $(id).addEventListener("close",()=>{if(pendingFinish&&!paused)scheduleFinish()});
+}
 function show(d){if(!d.open)d.showModal()}
 function pauseGame(){if(!hasGame||$("startMenu").open)return;if(!paused){elapsed=time();start=null;paused=true;clearDrag();selected=null;clue=null;render()}save();if(!$("options").open&&!$("reset").open)show($("paused"))}
-function resumeGame(){close($("paused"));if(paused){paused=false;start=Game.won(state)?null:Date.now()}save();tick()}
+function resumeGame(){close($("paused"));if(paused){paused=false;start=Game.won(state)?null:Date.now()}save();tick();if(pendingFinish)scheduleFinish()}
 function key(a){return a.kind+":"+a.i+":"+(a.j??"")}
 function el(tag,cls){let x=document.createElement(tag);if(cls)x.className=cls;return x}
 function usesMiauDeck(){return deck==="miau"||(deck==="theme"&&theme==="miau")}
+function decorateRetro(b,id){
+ const sprite=el("span","card-art retro-art");
+ sprite.style.backgroundPosition=(id===null?0:(Game.rank(id)-1)*100/12)+"% "+(id===null?100:Game.suit(id)*25)+"%";
+ sprite.setAttribute("aria-hidden","true");b.append(sprite);b.classList.add("illustrated");
+}
+function decorateLocal(b,id){
+ const sprite=el("span","card-art local-deck-art"),[x,y]=Game.xpSpriteTile(id);
+ sprite.style.backgroundImage="url("+JSON.stringify(localDeck)+")";
+ sprite.style.backgroundPosition=(x*100/12)+"% "+(y*100/3)+"%";
+ sprite.setAttribute("aria-hidden","true");b.append(sprite);b.classList.add("illustrated");
+}
 function decorate(b,path){
  const img=el("img","card-art");img.alt="";img.draggable=false;img.decoding="async";
  img.addEventListener("load",()=>b.classList.add("illustrated"),{once:true});
@@ -116,20 +182,20 @@ function decorate(b,path){
 }
 function card(id,ref,back=false,next=false){
 const b=el("button","card "+(back?"back ":Game.red(id)?"red ":"")+(next?"cover-next ":""));b.type="button";
-if(back){b.setAttribute("aria-label","Carta virada");b.tabIndex=-1;b.dataset.covered="1";if(usesMiauDeck())decorate(b,"verso.webp");return b}
+if(back){b.setAttribute("aria-label","Carta virada");b.tabIndex=-1;b.dataset.covered="1";if(usesMiauDeck())decorate(b,"verso.webp");else if(deck==="retro")decorateRetro(b,null);return b}
 const rank=Game.rank(id), ss=Game.suit(id);
 b.setAttribute("aria-label",ranks[rank]+" de "+names[ss]);
 b.dataset.ref=JSON.stringify(ref);if(selected&&key(selected)===key(ref))b.classList.add("chosen");
 if(clue&&key(clue[0])===key(ref))b.classList.add("hinted");
 let a=el("span","value");a.textContent=ranks[rank];const suitMark=el("small");suitMark.textContent=suits[ss];a.append(suitMark);b.append(a);
-let c=el("span","mid");c.textContent=theme==="miau"&&rank>=11?["😺","😽","😸"][rank-11]:suits[ss];b.append(c);if(usesMiauDeck())decorate(b,names[ss]+"/"+(rank===1?"as":ranks[rank])+".webp");return b;
+let c=el("span","mid");c.textContent=theme==="miau"&&rank>=11?["😺","😽","😸"][rank-11]:suits[ss];b.append(c);if(usesMiauDeck())decorate(b,names[ss]+"/"+(rank===1?"as":ranks[rank])+".webp");else if(deck==="retro")decorateRetro(b,id);else if(deck==="local"&&localDeck)decorateLocal(b,id);return b;
 }
 function slot(txt,label,ref){const b=el("button","slot");b.type="button";b.textContent=txt;b.setAttribute("aria-label",label);if(ref)b.dataset.ref=JSON.stringify(ref);return b}
 function container(ref){const col=el("div","column");col.dataset.dest=JSON.stringify(ref);if(clue&&clue[1].kind===ref.kind&&clue[1].i===ref.i)col.classList.add("hinted");return col}
 function paintStock(){
  const hasStock=state.stock.length>0;
  const stock=slot(hasStock?"":"↻",hasStock?"Virar uma carta do monte":"Recolher o descarte");
- if(hasStock){stock.classList.replace("slot","card");stock.classList.add("back");if(usesMiauDeck())decorate(stock,"verso.webp");}
+ if(hasStock){stock.classList.replace("slot","card");stock.classList.add("back");if(usesMiauDeck())decorate(stock,"verso.webp");else if(deck==="retro")decorateRetro(stock,null);}
  stock.classList.add("stock-control");
  stock.onclick=e=>{if(e.detail===0)requestDraw()};
  return stock;
@@ -159,15 +225,17 @@ function renderCounters(){
 }
 function render(){
  stopMotion();
- document.body.classList.toggle("miau",theme==="miau");for(const [id,value] of [["deckTheme","theme"],["deckClassic","classic"],["deckMiau","miau"]])$(id).setAttribute("aria-pressed",String(deck===value));$("themeLabel").textContent=theme==="miau"?"Padrão Miau":"Clássico XP";
+ document.body.classList.toggle("miau",theme==="miau");for(const [id,value] of [["deckTheme","theme"],["deckClassic","classic"],["deckMiau","miau"],["deckRetro","retro"],["deckLocal","local"]])$(id).setAttribute("aria-pressed",String(deck===value));$("themeLabel").textContent=theme==="miau"?"Padrão Miau":"Clássico XP";
+ $("deckLocal").hidden=$("removeDeck").hidden=!localDeck;
  $("top").replaceChildren(paintStock(),paintWaste(),el("span"),...state.found.map((_,i)=>paintFoundation(i)));
  $("piles").replaceChildren(...state.piles.map((_,i)=>paintPile(i)));
  renderCounters();
 }
 function apply(n,refs,penalty=0){if(!n||paused)return false;past.push(state);if(past.length>120)past.shift();future=[];state=Game.recordScore(state,n,penalty);selected=clue=null;
- if(Game.won(state)){elapsed=time();start=null;status("Você ganhou! Miau! 🐾");if(navigator.vibrate)navigator.vibrate(45);}
+ if(Game.won(state))recordWin();
  else status("");
  if(refs){renderMove(refs);renderCounters()}else render();
+ if(!Game.won(state)){pendingFinish=Game.finishPlan(state).length>0;if(pendingFinish)scheduleFinish()}
  save();return true;
 }
 const board=$("piles").parentElement, main=document.querySelector("main");
@@ -188,6 +256,7 @@ function clearDrag(){
  drag=null;
 }
 function stopMotion(){
+ clearTimeout(autoTimer);autoTimer=null;clearTimeout(winTimer);winTimer=null;stopCelebration();
  queuedDraws=0;lastTap=null;clearDrag();
  if(flight){const old=flight;flight=null;old.arrival.classList.remove("flight-arrival");old.animation.cancel();old.turn?.cancel();old.layer.remove();}
 }
@@ -200,10 +269,16 @@ function fitVisible(rect){
  return rect.width>0&&rect.height>0&&rect.top>=b.top&&rect.bottom<=b.bottom&&rect.left>=0&&rect.right<=innerWidth;
 }
 // Board state is committed before the visual transition so pause/reload cannot lose a move.
-function animateFlight(source,arrival,back=null){
+function animateFlight(source,arrival,back=null,auto=false){
  if(reduced.matches||!source.node.animate||!arrival)return;
  const from=source.rect,to=arrival.getBoundingClientRect();
- if(!fitVisible(from)||!fitVisible(to))return;
+ if(!fitVisible(from)){
+  if(!auto||from.width<=0)return;
+  const r=main.getBoundingClientRect(), top=Math.max(r.top,Math.min(from.top,r.bottom-from.height));
+  source.rect={top,bottom:top+from.height,left:from.left,right:from.right,width:from.width,height:from.height};
+  return animateFlight(source,arrival,back,false);
+ }
+ if(!fitVisible(to))return;
  const layer=el("div","drag-layer"),piece=el("div","flight-card");
  layer.inert=true;layer.setAttribute("aria-hidden","true");
  Object.assign(piece.style,{left:from.left+"px",top:from.top+"px",width:from.width+"px",height:from.height+"px"});
@@ -232,7 +307,7 @@ function animateFlight(source,arrival,back=null){
  };
 }
 function requestDraw(){
- if(paused)return;
+ if(paused||Game.won(state)||pendingFinish)return;
  lastTap=null;
  if(flight){if(flight.isDraw)queuedDraws=Math.min(queuedDraws+1,10);return;}
  const source=$("top").children[0];
@@ -256,7 +331,7 @@ window.addEventListener("pointerdown",e=>{
  if(touches.size>1){clearDrag();lastTap=null;}
 },true);
 board.addEventListener("pointerdown",e=>{
- if(paused||e.button!==0||drag||!e.isPrimary||touches.size>1)return;
+ if(paused||pendingFinish||Game.won(state)||e.button!==0||drag||!e.isPrimary||touches.size>1)return;
  if(nearEdge(e)){lastTap=null;return;}
  const stock=e.target.closest(".stock-control");
  if(stock){
@@ -318,14 +393,43 @@ window.addEventListener("pointercancel",e=>{touches.delete(e.pointerId);lastTap=
 window.addEventListener("blur",()=>{touches.clear();stopMotion();});
 window.addEventListener("resize",stopMotion);
 main.addEventListener("scroll",stopMotion,{passive:true});
-$("undo").onclick=()=>{if(!past.length||paused)return;const result=Game.undoScore(state,past.pop());future.push(result.redo);state=result.state;if(start===null&&!Game.won(state))start=Date.now();selected=clue=null;status("Jogada desfeita.");render();save()};
-$("redo").onclick=()=>{if(!future.length||paused)return;past.push(state);state=Game.redoScore(state,future.pop());if(Game.won(state)){elapsed=time();start=null;}selected=clue=null;status(Game.won(state)?"Você ganhou! Miau! 🐾":"Jogada refeita.");render();save()};
+$("undo").onclick=()=>{if(!past.length||paused)return;pendingFinish=false;const result=Game.undoScore(state,past.pop());future.push(result.redo);state=result.state;if(start===null&&!Game.won(state))start=Date.now();selected=clue=null;status("Jogada desfeita.");render();save()};
+$("redo").onclick=()=>{if(!future.length||paused)return;pendingFinish=false;past.push(state);state=Game.redoScore(state,future.pop());selected=clue=null;render();if(Game.won(state))recordWin();else status("Jogada refeita.");save()};
 $("hint").onclick=()=>{if(paused)return;if(Game.won(state)){status("Você já ganhou esta partida!");return;}clue=Game.hint(state);selected=null;render();status(clue?"Dica: mova a carta destacada para o espaço marcado.":state.stock.length||state.waste.length?"Dica: vire outra carta do monte.":"Não encontrei outra jogada. Tente Desfazer.")};
 $("pause").onclick=pauseGame;$("resume").onclick=resumeGame;$("paused").addEventListener("cancel",e=>e.preventDefault());
-$("settings").onclick=()=>{stopMotion();show($("options"))};$("closeOptions").onclick=()=>{close($("options"));if(paused)show($("paused"))};
+$("settings").onclick=()=>{stopMotion();show($("options"))};$("closeOptions").onclick=()=>{close($("options"));if(paused)show($("paused"));else if(pendingFinish)scheduleFinish()};
 for(const t of ["xp","miau"])$(t).onclick=()=>{theme=t;render();save()};
-for(const [id,value] of [["deckTheme","theme"],["deckClassic","classic"],["deckMiau","miau"]])$(id).onclick=()=>{deck=value;render();save()};
-$("new").onclick=()=>{stopMotion();show($("reset"))};$("cancelNew").onclick=()=>{close($("reset"));if(paused&&!document.body.classList.contains("menu"))show($("paused"))};
+for(const [id,value] of [["deckTheme","theme"],["deckClassic","classic"],["deckMiau","miau"],["deckRetro","retro"],["deckLocal","local"]])$(id).onclick=()=>{deck=value;render();save()};
+$("importDeck").onclick=()=>$("localDeckFile").click();
+const importStatus=m=>$("deckImportStatus").textContent=m;
+window.receiveLocalDeck=async encoded=>{
+ if(typeof encoded!=="string"||encoded.length>700000||!/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(encoded)){
+  importStatus("Selecione um PNG de até 512 KB.");return;
+ }
+ const uri="data:image/png;base64,"+encoded, img=new Image();
+ img.src=uri;
+ try{await img.decode()}catch{importStatus("Não consegui ler esse PNG.");return;}
+ if(img.naturalWidth!==923||img.naturalHeight!==384){
+  importStatus("Use a folha PNG de 923 × 384, com 52 cartas.");return;
+ }
+ try{localStorage.setItem(LOCAL_DECK,uri)}catch{importStatus("Não consegui guardar o baralho neste aparelho.");return;}
+ localDeck=uri;deck="local";render();save();importStatus("Baralho importado neste aparelho.");
+};
+$("localDeckFile").onchange=async(e)=>{
+ const f=e.target.files[0];e.target.value="";
+ if(!f)return;
+ if(f.size>524288){importStatus("Selecione um PNG de até 512 KB.");return;}
+ const reader=new FileReader();
+ reader.onload=()=>window.receiveLocalDeck(String(reader.result).split(",")[1]);
+ reader.onerror=()=>importStatus("Não consegui abrir o arquivo.");
+ reader.readAsDataURL(f);
+};
+$("removeDeck").onclick=()=>{
+ try{localStorage.removeItem(LOCAL_DECK)}catch{importStatus("Não consegui remover o baralho.");return;}
+ localDeck=null;if(deck==="local")deck="theme";
+ render();save();importStatus("Baralho importado removido.");
+};
+$("new").onclick=()=>{stopMotion();show($("reset"))};$("cancelNew").onclick=()=>{close($("reset"));if(paused&&!document.body.classList.contains("menu"))show($("paused"));else if(pendingFinish)scheduleFinish()};
 function showMenu(){
  if(!paused){elapsed=time();start=null;paused=true;}
  stopMotion();clue=null;close($("paused"));document.body.classList.add("menu");
@@ -333,13 +437,132 @@ function showMenu(){
  show($("startMenu"));save();
 }
 function leaveMenu(){close($("startMenu"));document.body.classList.remove("menu")}
-function newGame(){hasGame=true;state=Game.fresh();past=[];future=[];elapsed=0;paused=false;start=Date.now();selected=clue=null;leaveMenu();close($("reset"));close($("paused"));status("");render();save()}
+function newGame(){close($("victory"));gameId=newId();pendingFinish=false;hasGame=true;state=Game.fresh();past=[];future=[];elapsed=0;paused=false;start=Date.now();selected=clue=null;leaveMenu();close($("reset"));close($("paused"));status("");render();save()}
 $("confirmNew").onclick=newGame;$("goHome").onclick=showMenu;
 $("homeNew").onclick=()=>{if(hasGame&&!Game.won(state)){close($("startMenu"));show($("reset"))}else newGame()};
 $("homeContinue").onclick=()=>{if(hasGame){leaveMenu();render();resumeGame()}};
 $("startMenu").addEventListener("cancel",e=>e.preventDefault());
 $("reset").addEventListener("close",()=>{if(document.body.classList.contains("menu")&&!$("startMenu").open)showMenu()});
 
+
+function scheduleFinish(){
+ clearTimeout(autoTimer);
+ autoTimer=setTimeout(()=>{
+  autoTimer=null;
+  if(!pendingFinish||paused||document.hidden||document.querySelector("dialog[open]"))return;
+  if(flight||drag){scheduleFinish();return;}
+  const step=Game.finishPlan(state)[0];
+  if(!step){pendingFinish=false;save();return;}
+  const [a,b]=step;
+  const from=a.kind==="waste"?$("top").children[1]:$("piles").children[a.i].children[a.j];
+  if(!from)return;
+  const origin={node:visualCard(from),rect:from.getBoundingClientRect()};
+  if(apply(Game.move(state,a,b),[a,b]))animateFlight(origin,$("top").children[b.i+3].firstElementChild,null,true);
+ },reduced.matches?32:235);
+}
+function recordWin(){
+ elapsed=time();start=null;pendingFinish=false;
+ if(results.some(r=>r.id===gameId)){$("message").textContent="Você ganhou! Miau! 🐾";return;}
+ results=Game.addResult(results,{id:gameId,score:state.score??0,elapsed,moves:state.moves,at:Date.now()});
+ status("Você ganhou! Miau! 🐾");
+ navigator.vibrate?.(45);
+ clearTimeout(winTimer);winTimer=setTimeout(()=>{winTimer=null;celebrate()},250);
+}
+function openScores(returnTo){
+ historyReturn=returnTo;close($(returnTo));
+ stopMotion();
+ $("scoreBest").textContent=results.length?"Recorde: "+Math.max(...results.map(r=>r.score)).toLocaleString("pt-BR")+" pontos":"Nenhuma vitória registrada ainda.";
+ $("scoreEntries").replaceChildren(...results.map(r=>{
+  const row=el("li"), label=el("strong"), points=el("b"), details=el("span");
+  label.textContent=new Date(r.at).toLocaleDateString("pt-BR");
+  points.textContent=r.score.toLocaleString("pt-BR")+" pontos";
+  details.textContent=new Date(r.at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+" · "+durationText(r.elapsed)+" · "+r.moves+" jogadas";
+  row.append(label,points,details);return row;
+ }));
+ show($("scoreHistory"));
+}
+function closeScores(){
+ close($("scoreHistory"));
+ if(historyReturn==="startMenu"||historyReturn==="victory")show($(historyReturn));
+ else if(paused)show($("paused"));
+ else if(pendingFinish)scheduleFinish();
+ historyReturn=null;
+}
+$("scores").onclick=()=>openScores("scoreHistory");
+$("homeScores").onclick=()=>openScores("startMenu");
+$("winScores").onclick=()=>openScores("victory");
+$("closeScores").onclick=closeScores;
+$("scoreHistory").addEventListener("cancel",e=>{e.preventDefault();closeScores()});
+$("winClose").onclick=()=>close($("victory"));
+$("winNew").onclick=newGame;
+function stopCelebration(){
+ if(!celebration)return;
+ const old=celebration;celebration=null;cancelAnimationFrame(old.frame);
+ old.canvas.remove();old.skip.remove();
+}
+function victoryPanel(){
+ stopCelebration();
+ if(paused||document.hidden||document.querySelector("dialog[open]"))return;
+ $("winScore").textContent=(state.score??0)+" pontos · "+durationText(elapsed)+" · "+state.moves+" jogadas";
+ show($("victory"));
+}
+function celebrate(){
+ if(paused||document.hidden||!Game.won(state)||document.querySelector("dialog[open]"))return;
+ if(reduced.matches){victoryPanel();return;}
+ const canvas=el("canvas","victory-art"), skip=el("button","victory-skip");
+ canvas.setAttribute("aria-hidden","true");
+ const ctx=canvas.getContext("2d");
+ if(!ctx){victoryPanel();return;}
+ const dpr=Math.min(devicePixelRatio,2), w=innerWidth, h=innerHeight;
+ canvas.width=Math.ceil(w*dpr);canvas.height=Math.ceil(h*dpr);ctx.scale(dpr,dpr);
+ const retro=deck==="retro"?new Image():null, imported=deck==="local"&&localDeck?new Image():null;
+ if(retro){retro.src="cards/retro.png";ctx.imageSmoothingEnabled=false;}
+ if(imported){imported.src=localDeck;ctx.imageSmoothingEnabled=false;}
+ skip.textContent="Pular animação";skip.onclick=victoryPanel;
+ const origins=state.found.map((pile,i)=>{
+  const b=$("top").children[i+3].getBoundingClientRect();
+  return {pile, x:b.left, y:b.top, w:b.width, h:b.width*1.5};
+ });
+ const pieces=Array.from({length:52},(_,i)=>{
+  const o=origins[i%4],id=o.pile[12-Math.floor(i/4)];
+  let art=null;
+  if(usesMiauDeck()){art=new Image();const r=Game.rank(id);art.src="cards/"+names[Game.suit(id)]+"/"+(r===1?"as":ranks[r])+".webp";}
+  return {...o,id,art,t:i*.063,vx:-(o.x+o.w)*(0.25+((i*13)%40)/130),vy:-(110+(i*17)%125)};
+ });
+ document.body.append(canvas,skip);
+ const startTime=performance.now(), active={canvas,skip,frame:null};celebration=active;
+ let last=0;
+ function frame(now){
+  if(celebration!==active)return;
+  const age=(now-startTime)/1000;
+  if(age>6||reduced.matches){victoryPanel();return;}
+  const dt=Math.min(.034,age-last);last=age;
+  for(const p of pieces){
+   if(age<p.t||p.x<-p.w)continue;
+   p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=620*dt;
+   const floor=h-p.h-7;
+   if(p.y>=floor&&p.vy>0){p.y=floor;p.vy=-p.vy*.76;}
+   if(p.art?.complete&&p.art.naturalWidth)ctx.drawImage(p.art,p.x,p.y,p.w,p.h);
+   else if(retro?.complete&&retro.naturalWidth)ctx.drawImage(retro,(Game.rank(p.id)-1)*42,Game.suit(p.id)*60,42,60,p.x,p.y,p.w,p.h);
+   else if(imported?.complete&&imported.naturalWidth){const [x,y]=Game.xpSpriteTile(p.id);ctx.drawImage(imported,x*71,y*96,71,96,p.x,p.y,p.w,p.h);}
+   else{
+    ctx.fillStyle="#fffdf5";ctx.fillRect(p.x,p.y,p.w,p.h);
+    ctx.strokeStyle="#251e2b";ctx.strokeRect(p.x,p.y,p.w,p.h);
+    ctx.fillStyle=Game.red(p.id)?"#a8142c":"#14151a";
+    ctx.font="bold "+Math.round(p.w*.34)+"px Georgia";
+    ctx.fillText(ranks[Game.rank(p.id)]+suits[Game.suit(p.id)],p.x+3,p.y+p.w*.38);
+    ctx.font=Math.round(p.w*.58)+"px Georgia";
+    ctx.fillText(suits[Game.suit(p.id)],p.x+p.w*.26,p.y+p.h*.68);
+   }
+  }
+  active.frame=requestAnimationFrame(frame);
+ }
+ active.frame=requestAnimationFrame(frame);
+}
+// Finish interrupted animations safely on resizing or returning to the visible board.
+window.addEventListener("resize",()=>{if(pendingFinish&&!paused)scheduleFinish()});
+main.addEventListener("scroll",()=>{if(pendingFinish&&!paused)scheduleFinish()},{passive:true});
+window.addEventListener("focus",()=>{if(pendingFinish&&!paused)scheduleFinish()});
 window.pauseGame=pauseGame;
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame()});
 window.addEventListener("pagehide",()=>{stopMotion();if(!paused){elapsed=time();paused=true;start=null}save()});
