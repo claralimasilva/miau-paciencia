@@ -138,3 +138,62 @@ test('quick foundation lookup only accepts exposed single cards and returns the 
   s.found[0]=[0];
   assert.equal(G.foundationFor(s,{kind:'waste',i:0}).i,1);
 });
+test('automatic finish plans only a complete set of legal foundation moves without mutating the board', () => {
+  const s = blank();
+  s.found = Array.from({length: 4}, (_, suit) => Array.from({length: 13}, (_, i) => suit * 13 + i));
+  s.piles[0].push({id: s.found[0].pop(), up: true});
+  s.piles[1].push({id: s.found[1].pop(), up: true});
+  s.waste.push(s.found[2].pop());
+  const before = JSON.stringify(s);
+  const plan = G.finishPlan(s);
+  assert.equal(plan.length, 3);
+  assert.equal(G.won(plan.reduce((state, [a,b]) => G.move(state,a,b), s)),true);
+  assert.equal(JSON.stringify(s),before);
+  s.piles[1][0].up=false;
+  assert.equal(G.finishPlan(s).length,0);
+  s.piles[1][0].up=true;
+  s.stock.push(s.waste.pop());
+  assert.equal(G.finishPlan(s).length,0);
+  s.waste.push(s.stock.pop(),s.found[3].pop());
+  assert.equal(G.finishPlan(s).length,0);
+  s.waste.pop();
+  // Being able to move some exposed cards is not enough if the rest cannot finish.
+  s.piles[0].unshift({id:s.found[0].pop(),up:true});
+  assert.equal(G.finishPlan(s).length,0);
+});
+test('a completed game is added once and a new game is kept separately', () => {
+  const win={id:"first",score:500};
+  const results=G.addResult([],win);
+  assert.equal(results.length,1);
+  assert.equal(G.addResult(results,{...win,score:300}),results);
+  assert.equal(G.addResult(results,{...win,id:"second"}).length,2);
+});
+test('retro sprite contains four rows of 13 faces and a fifth row for the back, served offline by Android', () => {
+  const atlas = readFileSync(resolve(__dirname, '../src/assets/cards/retro.png'));
+  assert.equal(atlas.readUInt32BE(16), 42*13);
+  assert.equal(atlas.readUInt32BE(20), 60*5);
+  assert.match(readFileSync(resolve(__dirname, '../src/java/MainActivity.java'), 'utf8'), /"\/cards\/retro\.png"\.equals\(path\)\) mime = "image\/png"/);
+});
+test('sheet import maps the 52 faces in clubs, diamonds, hearts, spades order', () => {
+  for (const [suit, row] of [0,2,3,1].entries()) {
+    for(let r=0;r<13;r++) assert.equal(G.xpSpriteTile(suit*13+r).join(','),r+','+row);
+  }
+});
+test("reads a ZIP with 52 named PNGs and multiple numbered backs; ignores unrelated files", () => {
+  const {zipSync,unzipSync}=require('../src/assets/vendor/fflate.js');
+  const D=require('../src/assets/vendor/deck-import.js');
+  const bytes=new Uint8Array([1,2,3]);
+  const entries={"Windows XP/Card Back 1.png":bytes,"Windows XP/Card Back 12.png":bytes,".hidden.png":bytes,"Other/background.png":bytes};
+  for(const s of ["paus","copas","espadas","ouros"]){
+    for(const r of ["ás",2,3,4,5,6,7,8,9,10,"J","Q","K"])entries[s+"/"+r+".png"]=bytes;
+  }
+  const files=D.decompose(zipSync(entries),unzipSync);
+  assert.equal(files.size,54);
+  assert.deepEqual([...files.keys()].filter(Number.isInteger).sort((a,b)=>a-b),Array.from({length:52},(_,i)=>i));
+  assert.deepEqual(files.get("back-12"),bytes);
+  assert.equal(D.canonical("extra/card_spades_A.png"),26);
+  assert.equal(D.canonical("pasta/../card_spades_A.png"),null);
+  assert.throws(()=>D.decompose(zipSync({"a/cards.png":bytes,"b/cards.png":bytes}),unzipSync),/repetidos/);
+  assert.throws(()=>D.decompose(zipSync({"cards.png":new Uint8Array(1048577)}),unzipSync),/grandes demais/);
+  assert.throws(()=>D.pngDimensions(bytes),/PNG válido/);
+});
