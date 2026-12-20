@@ -49,6 +49,7 @@ mapfile -t signers < <(sed -nE 's/^(Signer #[0-9]+|V[1-4](\.[0-9]+)? Signer( #[0
 "$tools/aapt" dump badging "$tmp/miau-paciencia.apk" > "$tmp/badging"
 grep -Eq "^package: name='app\.clarals\.miaupaciencia' versionCode='[0-9]+' versionName='[^']+'" "$tmp/badging"
 grep -Fxq "sdkVersion:'26'" "$tmp/badging"
+grep -Fxq "application-label:'Miau Paciência'" "$tmp/badging"
 grep -Eq "^launchable-activity: name='app\.clarals\.miaupaciencia\.MainActivity' " "$tmp/badging"
 mkdir -p "$out"
 cp "$tmp/miau-paciencia.apk" "$out/"

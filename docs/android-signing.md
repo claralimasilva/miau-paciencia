@@ -41,14 +41,11 @@ Não envie chave, senha ou base64 por chat e não coloque no Git. Base64 não é
 criptografia. Apague o arquivo intermediário .b64 depois de cadastrar o
 segredo; não apague as cópias seguras do PKCS12.
 
-## Gerar um candidato
+## Publicação automática no GitHub
 
-No GitHub, após mesclar, vá em **Actions → Android APK → Run workflow** e
-selecione **main**. O job com a chave só roda manualmente nessa branch
-protegida; sem configuração completa, falha sem gerar o candidato. O workflow
-não cria tags nem publica Releases. O candidato fica como artefato temporário
-do Actions; em um repositório público, ele não é distribuição privada. A
-checagem de PR compila com uma chave descartável e não disponibiliza o APK.
+Uma versão nova no manifesto da **main protegida** faz o workflow **Android APK** verificar a assinatura, criar a tag no commit exato e publicar o APK e o checksum em **Releases**. Também é possível acionar **Actions → Android APK → Run workflow** na **main**. Sem credenciais válidas, não cria tag. O teste de PR usa chave descartável e não publica.
+
+A primeira entrega se chama **Miau-Paciencia-v0.1.0.apk** e aparece como **Miau Paciência** no Android. Uma tag ou release existente não é sobrescrita. Se houver falha após criar a tag, confira o run antes de remover qualquer rascunho. Não desinstale a edição permanente para atualizar.
 
 O hash .apk.sha256 detecta alterações no arquivo baixado; ele não é a impressão
 digital do certificado. O build exige ambos os controles e verifica o APK
