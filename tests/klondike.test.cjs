@@ -179,3 +179,21 @@ test('sheet import maps the 52 faces in clubs, diamonds, hearts, spades order', 
     for(let r=0;r<13;r++) assert.equal(G.xpSpriteTile(suit*13+r).join(','),r+','+row);
   }
 });
+test("reads a ZIP with 52 named PNGs and multiple numbered backs; ignores unrelated files", () => {
+  const {zipSync,unzipSync}=require('../src/assets/vendor/fflate.js');
+  const D=require('../src/assets/vendor/deck-import.js');
+  const bytes=new Uint8Array([1,2,3]);
+  const entries={"Windows XP/Card Back 1.png":bytes,"Windows XP/Card Back 12.png":bytes,".hidden.png":bytes,"Other/background.png":bytes};
+  for(const s of ["paus","copas","espadas","ouros"]){
+    for(const r of ["ás",2,3,4,5,6,7,8,9,10,"J","Q","K"])entries[s+"/"+r+".png"]=bytes;
+  }
+  const files=D.decompose(zipSync(entries),unzipSync);
+  assert.equal(files.size,54);
+  assert.deepEqual([...files.keys()].filter(Number.isInteger).sort((a,b)=>a-b),Array.from({length:52},(_,i)=>i));
+  assert.deepEqual(files.get("back-12"),bytes);
+  assert.equal(D.canonical("extra/card_spades_A.png"),26);
+  assert.equal(D.canonical("pasta/../card_spades_A.png"),null);
+  assert.throws(()=>D.decompose(zipSync({"a/cards.png":bytes,"b/cards.png":bytes}),unzipSync),/repetidos/);
+  assert.throws(()=>D.decompose(zipSync({"cards.png":new Uint8Array(1048577)}),unzipSync),/grandes demais/);
+  assert.throws(()=>D.pngDimensions(bytes),/PNG válido/);
+});

@@ -38,6 +38,7 @@ body.miau #pause::before{content:'Ⅱ'}body.miau .tools button:disabled{opacity:
 .score-list li span{grid-column:1/-1;font-size:.85rem}
 .retro-art{background-image:url(cards/retro.png);background-size:1300% 500%;image-rendering:pixelated}
 .local-deck-art{background-size:1300% 400%;image-rendering:pixelated}
+.deck-select{max-width:100%;font:inherit;color:var(--ink);background:var(--panel);padding:7px;border:1px solid var(--trim);border-radius:8px;min-height:42px}
 .deck-import{margin:9px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 #deckImportStatus{font-size:.9rem;margin:5px 0 0}
 .victory-art{position:fixed;inset:0;width:100%;height:100%;z-index:12;pointer-events:none}
@@ -50,7 +51,9 @@ body.miau #pause::before{content:'Ⅱ'}body.miau .tools button:disabled{opacity:
 <section class="grid" id="piles" aria-label="Sete colunas de cartas"></section><p id="message" role="status"></p></div></main>
 <nav class="tools" aria-label="Comandos"><button id="new">Nova</button><button id="pause">Pausar</button><button id="undo">Desfazer</button><button id="redo">Refazer</button><button id="hint">Dica</button></nav>
 <dialog id="startMenu" aria-labelledby="menuTitle"><div class="crest" aria-hidden="true">♠</div><h2 id="menuTitle">Miau Paciência</h2><button id="homeNew">Novo jogo</button><button id="homeContinue">Continuar jogo</button><button id="homeScores">🏆 Histórico de pontos</button><p id="homeStatus" hidden>Você ainda não tem uma partida salva.</p></dialog><dialog id="paused"><h2>Partida pausada</h2><p>Suas cartas ficaram guardadas.</p><button id="resume" autofocus>Continuar</button><button id="goHome">Menu inicial</button></dialog>
-<dialog id="options"><h2>Ajustes</h2><p>Tema do jogo: <strong id="themeLabel"></strong></p><button id="xp">Clássico XP</button><button id="miau">Padrão Miau</button><p>Baralho</p><div class="deck-buttons"><button id="deckTheme">Do tema</button><button id="deckClassic">Clássico</button><button id="deckMiau">Ilustrado Miau</button><button id="deckRetro">Retrô em pixel art</button><button id="deckLocal" hidden>Importado</button></div><div class="deck-import"><button id="importDeck">Importar cartas PNG</button><button id="removeDeck" hidden>Remover importado</button><input type="file" id="localDeckFile" accept="image/png" hidden></div><p id="deckImportStatus" role="status"></p><p>Arraste a carta ou sequência até o destino.</p><button id="closeOptions">Voltar ao jogo</button></dialog>
+<dialog id="options"><h2>Ajustes</h2><p>Tema do jogo: <strong id="themeLabel"></strong></p><button id="xp">Clássico XP</button><button id="miau">Padrão Miau</button><p><strong>Frente das cartas</strong></p><div class="deck-buttons"><button id="deckTheme">Do tema</button><button id="deckClassic">Clássico</button><button id="deckMiau">Ilustrado Miau</button><button id="deckRetro">Retrô em pixel art</button><button id="deckLocal" hidden>Importado</button></div><div class="deck-import"><button id="importDeck">Importar baralho (PNG ou ZIP)</button><button id="removeDeck" hidden>Remover importado</button><input type="file" id="localDeckFile" accept="image/png,.zip,application/zip,application/x-zip-compressed" hidden></div>
+<p><label for="backStyle"><strong>Verso das cartas</strong></label></p><select id="backStyle" class="deck-select"><option value="theme">Do tema</option><option value="classic">Clássico</option><option value="miau">Miau Luar</option><option value="retro">Retrô em pixel art</option></select>
+<div class="deck-import"><button id="importBack">Importar verso (PNG ou ZIP)</button><button id="removeBack" hidden>Remover verso importado</button></div><p id="deckImportStatus" role="status"></p><p>Arraste a carta ou sequência até o destino.</p><button id="closeOptions">Voltar ao jogo</button></dialog>
 <dialog id="scoreHistory" aria-labelledby="scoreTitle"><h2 id="scoreTitle">Histórico de pontos</h2><p id="scoreBest"></p><ol class="score-list" id="scoreEntries"></ol><button id="closeScores">Voltar</button></dialog>
 <dialog id="victory" aria-labelledby="winTitle"><h2 id="winTitle">Você ganhou! Miau! 🐾</h2><p id="winScore"></p><button id="winNew">Novo jogo</button><button id="winScores">Ver histórico</button><button id="winClose">Voltar ao tabuleiro</button></dialog>
 <dialog id="reset"><h2>Começar outra partida?</h2><p>A partida atual será substituída.</p><button id="confirmNew">Nova partida</button><button id="cancelNew">Cancelar</button></dialog>
@@ -139,19 +142,28 @@ function addResult(results,result){
  return results.some(r=>r.id===result.id)?results:[result,...results];
 }
 const api={fresh,draw,move,cardsAt,hint,won,rank,red,suit,foundationFor,recordScore,undoScore,redoScore,hydrateScores,finishPlan,addResult,xpSpriteTile};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
-})();</script><script>(()=>{"use strict";const $=id=>document.getElementById(id), K="miau-paciencia-v1", suits=["♣","♥","♠","♦"], names=["paus","copas","espadas","ouros"], ranks=["","A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+})();</script><script src="vendor/fflate.js"></script><script src="vendor/deck-import.js"></script><script>(()=>{"use strict";const $=id=>document.getElementById(id), K="miau-paciencia-v1", suits=["♣","♥","♠","♦"], names=["paus","copas","espadas","ouros"], ranks=["","A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 let prev;try{prev=JSON.parse(localStorage.getItem(K)||"null")}catch{}
 let state=prev?.state??Game.fresh(), past=prev?.past??[], future=prev?.future??[], elapsed=prev?.elapsed??0, theme=prev?.theme??"xp", deck=prev?.deck??"theme", paused=true, start=null, selected=null, clue=null, hasGame=Boolean(prev?.state);
 ({state,past,future}=Game.hydrateScores({state,past,future}));
 const newId=()=>globalThis.crypto?.randomUUID?.()??String(Date.now())+"-"+Math.random();
 const LOCAL_DECK="miau-paciencia-deck-png";
-let localDeck=null;try{localDeck=localStorage.getItem(LOCAL_DECK)}catch{}
+const LOCAL_BACK=LOCAL_DECK+"-back";
+let localDeck=null,localBacks=[];
+try{
+ localDeck=localStorage.getItem(LOCAL_DECK);
+ localBacks=JSON.parse(localStorage.getItem(LOCAL_BACK)||"[]");
+ if(!Array.isArray(localBacks))localBacks=[];
+}catch{}
+let backStyle=prev?.backStyle??(prev?.deck==="miau"?"miau":prev?.deck==="retro"?"retro":prev?.deck==="classic"?"classic":"theme");
+const activeBack=()=>/^local-\d+$/.test(backStyle)?localBacks[Number(backStyle.slice(6))]:null;
+if(backStyle.startsWith("local")&&!activeBack())backStyle="theme";
 if(!localDeck&&deck==="local")deck="theme";
 let gameId=prev?.gameId??newId(), results=Array.isArray(prev?.results)?prev.results:[], pendingFinish=!!prev?.pendingFinish;
 let autoTimer=null, celebration=null, winTimer=null, historyReturn=null;
 const durationText=ms=>{const sec=Math.max(0,Math.floor(ms/1000));return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0")};
 function time(){return elapsed+(start===null?0:Math.max(0,Date.now()-start))}
-function save(){if(!hasGame)return;try{localStorage.setItem(K,JSON.stringify({state,past,future,elapsed:time(),paused,theme,deck,gameId,results,pendingFinish}))}catch{}}
+function save(){if(!hasGame)return;try{localStorage.setItem(K,JSON.stringify({state,past,future,elapsed:time(),paused,theme,deck,backStyle,gameId,results,pendingFinish}))}catch{}}
 function tick(){$("time").textContent=durationText(time())}
 const status=m=>$("message").textContent=m;
 function close(d){if(d.open)d.close()}
@@ -180,9 +192,18 @@ function decorate(b,path){
  img.addEventListener("load",()=>b.classList.add("illustrated"),{once:true});
  img.src="cards/"+path;b.append(img);if(img.complete&&img.naturalWidth)b.classList.add("illustrated");
 }
+function paintBack(b){
+ if(backStyle==="miau"||backStyle==="theme"&&theme==="miau")decorate(b,"verso.webp");
+ else if(backStyle==="retro")decorateRetro(b,null);
+ else if(activeBack()){
+  const art=el("img","card-art");art.alt="";art.draggable=false;
+  art.addEventListener("load",()=>b.classList.add("illustrated"),{once:true});
+  art.src=activeBack();b.append(art);if(art.complete&&art.naturalWidth)b.classList.add("illustrated");
+ }
+}
 function card(id,ref,back=false,next=false){
 const b=el("button","card "+(back?"back ":Game.red(id)?"red ":"")+(next?"cover-next ":""));b.type="button";
-if(back){b.setAttribute("aria-label","Carta virada");b.tabIndex=-1;b.dataset.covered="1";if(usesMiauDeck())decorate(b,"verso.webp");else if(deck==="retro")decorateRetro(b,null);return b}
+if(back){b.setAttribute("aria-label","Carta virada");b.tabIndex=-1;b.dataset.covered="1";paintBack(b);return b}
 const rank=Game.rank(id), ss=Game.suit(id);
 b.setAttribute("aria-label",ranks[rank]+" de "+names[ss]);
 b.dataset.ref=JSON.stringify(ref);if(selected&&key(selected)===key(ref))b.classList.add("chosen");
@@ -195,7 +216,7 @@ function container(ref){const col=el("div","column");col.dataset.dest=JSON.strin
 function paintStock(){
  const hasStock=state.stock.length>0;
  const stock=slot(hasStock?"":"↻",hasStock?"Virar uma carta do monte":"Recolher o descarte");
- if(hasStock){stock.classList.replace("slot","card");stock.classList.add("back");if(usesMiauDeck())decorate(stock,"verso.webp");else if(deck==="retro")decorateRetro(stock,null);}
+ if(hasStock){stock.classList.replace("slot","card");stock.classList.add("back");paintBack(stock);}
  stock.classList.add("stock-control");
  stock.onclick=e=>{if(e.detail===0)requestDraw()};
  return stock;
@@ -227,6 +248,14 @@ function render(){
  stopMotion();
  document.body.classList.toggle("miau",theme==="miau");for(const [id,value] of [["deckTheme","theme"],["deckClassic","classic"],["deckMiau","miau"],["deckRetro","retro"],["deckLocal","local"]])$(id).setAttribute("aria-pressed",String(deck===value));$("themeLabel").textContent=theme==="miau"?"Padrão Miau":"Clássico XP";
  $("deckLocal").hidden=$("removeDeck").hidden=!localDeck;
+ const backControl=$("backStyle");
+ backControl.querySelectorAll("[data-imported]").forEach(option=>option.remove());
+ localBacks.forEach((_,i)=>{
+  const option=el("option");option.value="local-"+i;option.dataset.imported="";
+  option.textContent=localBacks.length===1?"Importado":"Importado "+(i+1);backControl.append(option);
+ });
+ $("removeBack").hidden=!localBacks.length;
+ backControl.value=backStyle;
  $("top").replaceChildren(paintStock(),paintWaste(),el("span"),...state.found.map((_,i)=>paintFoundation(i)));
  $("piles").replaceChildren(...state.piles.map((_,i)=>paintPile(i)));
  renderCounters();
@@ -400,34 +429,108 @@ $("pause").onclick=pauseGame;$("resume").onclick=resumeGame;$("paused").addEvent
 $("settings").onclick=()=>{stopMotion();show($("options"))};$("closeOptions").onclick=()=>{close($("options"));if(paused)show($("paused"));else if(pendingFinish)scheduleFinish()};
 for(const t of ["xp","miau"])$(t).onclick=()=>{theme=t;render();save()};
 for(const [id,value] of [["deckTheme","theme"],["deckClassic","classic"],["deckMiau","miau"],["deckRetro","retro"],["deckLocal","local"]])$(id).onclick=()=>{deck=value;render();save()};
-$("importDeck").onclick=()=>$("localDeckFile").click();
 const importStatus=m=>$("deckImportStatus").textContent=m;
-window.receiveLocalDeck=async encoded=>{
- if(typeof encoded!=="string"||encoded.length>700000||!/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(encoded)){
-  importStatus("Selecione um PNG de até 512 KB.");return;
- }
- const uri="data:image/png;base64,"+encoded, img=new Image();
- img.src=uri;
- try{await img.decode()}catch{importStatus("Não consegui ler esse PNG.");return;}
- if(img.naturalWidth!==923||img.naturalHeight!==384){
-  importStatus("Use a folha PNG de 923 × 384, com 52 cartas.");return;
- }
- try{localStorage.setItem(LOCAL_DECK,uri)}catch{importStatus("Não consegui guardar o baralho neste aparelho.");return;}
- localDeck=uri;deck="local";render();save();importStatus("Baralho importado neste aparelho.");
+let importKind="deck", importing=false, chunks=[];
+function openPicker(kind){
+ if(importing)return;
+ importKind=kind;
+ $("localDeckFile").click();
+}
+$("importDeck").onclick=()=>openPicker("deck");
+$("importBack").onclick=()=>openPicker("back");
+$("backStyle").onchange=e=>{backStyle=e.target.value;render();save()};
+function pngImage(bytes){
+ const [w,h]=DeckImport.pngDimensions(bytes);
+ const url=URL.createObjectURL(new Blob([bytes],{type:"image/png"}));
+ const img=new Image();img.src=url;
+ return img.decode().then(()=>{if(img.naturalWidth!==w||img.naturalHeight!==h)throw Error("PNG inválido.");return img})
+  .finally(()=>URL.revokeObjectURL(url));
+}
+function viaCanvas(w,h,draw){
+ const canvas=el("canvas");canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;draw(ctx);
+ return canvas.toDataURL("image/png");
+}
+function fitted(ctx,img,x,y,w,h){
+ const scale=Math.min(w/img.width,h/img.height),tw=Math.round(img.width*scale),th=Math.round(img.height*scale);
+ ctx.drawImage(img,x+Math.floor((w-tw)/2),y+Math.floor((h-th)/2),tw,th);
+}
+async function importBytes(bytes,kind){
+ if(importing)return;
+ importing=true;
+ try{
+  if(!bytes?.length||bytes.length>DeckImport.MAX_INPUT)throw Error("Selecione um PNG ou ZIP de até 4 MB.");
+  const zip=bytes[0]===80&&bytes[1]===75;
+  let faces=null,reverses=[];
+  if(kind==="back"&&!zip){
+   const img=await pngImage(bytes);
+   reverses.push(viaCanvas(142,192,ctx=>fitted(ctx,img,0,0,142,192)));
+  }else if(zip){
+   const files=DeckImport.decompose(bytes,fflate.unzipSync);
+   const backKeys=[...files.keys()].filter(k=>typeof k==="string"&&k.startsWith("back")).sort((a,b)=>a.localeCompare(b,"pt-BR",{numeric:true}));
+   if(kind==="back"&&!backKeys.length)throw Error("O ZIP não contém versos identificados.");
+   if(kind==="deck"&&files.has("sheet")){
+    const img=await pngImage(files.get("sheet"));
+    if(img.width!==923||img.height!==384)throw Error("A folha de frentes deve ter 923 × 384 pixels.");
+    faces=viaCanvas(923,384,ctx=>ctx.drawImage(img,0,0));
+   }else if(kind==="deck"&&Array.from({length:52},(_,i)=>files.has(i)).every(Boolean)){
+    const atlas=el("canvas");atlas.width=923;atlas.height=384;
+    const ctx=atlas.getContext("2d");ctx.imageSmoothingEnabled=false;
+    for(let id=0;id<52;id++){
+     const img=await pngImage(files.get(id));
+     const [x,y]=Game.xpSpriteTile(id);fitted(ctx,img,x*71,y*96,71,96);
+     img.removeAttribute("src");
+    }
+    faces=atlas.toDataURL("image/png");
+   }else if(kind==="deck"&&(!backKeys.length||[...files.keys()].some(k=>typeof k==="number")))throw Error("O ZIP precisa de cards.png ou das 52 cartas PNG identificadas pelo naipe e valor.");
+   for(const key of backKeys){
+    const img=await pngImage(files.get(key));
+    reverses.push(viaCanvas(142,192,ctx=>fitted(ctx,img,0,0,142,192)));
+   }
+  }else{
+   const img=await pngImage(bytes);
+   if(img.width!==923||img.height!==384)throw Error("Para as frentes, use a folha PNG de 923 × 384 ou um ZIP com as cartas.");
+   faces=viaCanvas(923,384,ctx=>ctx.drawImage(img,0,0));
+  }
+  // Roll back if storage rejects either part; never discard an existing deck on invalid import.
+  try{
+   if(faces)localStorage.setItem(LOCAL_DECK,faces);
+   if(reverses.length)localStorage.setItem(LOCAL_BACK,JSON.stringify(reverses));
+  }catch{
+   if(faces){if(localDeck)localStorage.setItem(LOCAL_DECK,localDeck);else localStorage.removeItem(LOCAL_DECK);}
+   throw Error("Não consegui guardar o baralho neste aparelho.");
+  }
+  if(faces){deck="local";localDeck=faces;}
+  if(reverses.length){backStyle="local-0";localBacks=reverses;}
+  render();save();
+  if(reverses.length>1)importStatus(reverses.length+" versos importados. Escolha o seu favorito no menu Verso.");
+  else importStatus(faces&&reverses.length?"Frente e verso importados neste aparelho.":reverses.length?"Verso importado neste aparelho.":"Baralho importado neste aparelho.");
+ }catch(err){importStatus(err.message||"Não consegui abrir o arquivo.");}
+ finally{importing=false;}
+}
+// The Android picker streams bounded base64 chunks without enabling WebView file/content access.
+window.beginLocalDeck=()=>{chunks=[]};
+window.appendLocalDeck=chunk=>{if(chunks.length<160)chunks.push(chunk)};
+window.finishLocalDeck=()=>{
+ const encoded=chunks.join("");chunks=[];
+ try{const raw=atob(encoded);void importBytes(Uint8Array.from(raw,c=>c.charCodeAt(0)),importKind)}
+ catch{importStatus("Não consegui abrir o arquivo.")}
 };
 $("localDeckFile").onchange=async(e)=>{
  const f=e.target.files[0];e.target.value="";
  if(!f)return;
- if(f.size>524288){importStatus("Selecione um PNG de até 512 KB.");return;}
- const reader=new FileReader();
- reader.onload=()=>window.receiveLocalDeck(String(reader.result).split(",")[1]);
- reader.onerror=()=>importStatus("Não consegui abrir o arquivo.");
- reader.readAsDataURL(f);
+ if(f.size>DeckImport.MAX_INPUT){importStatus("Selecione um PNG ou ZIP de até 4 MB.");return;}
+ try{await importBytes(new Uint8Array(await f.arrayBuffer()),importKind)}catch{importStatus("Não consegui abrir o arquivo.");}
 };
 $("removeDeck").onclick=()=>{
  try{localStorage.removeItem(LOCAL_DECK)}catch{importStatus("Não consegui remover o baralho.");return;}
  localDeck=null;if(deck==="local")deck="theme";
- render();save();importStatus("Baralho importado removido.");
+ render();save();importStatus("Frente importada removida.");
+};
+$("removeBack").onclick=()=>{
+ try{localStorage.removeItem(LOCAL_BACK)}catch{importStatus("Não consegui remover o verso.");return;}
+ localBacks=[];if(backStyle.startsWith("local"))backStyle="theme";
+ render();save();importStatus("Verso importado removido.");
 };
 $("new").onclick=()=>{stopMotion();show($("reset"))};$("cancelNew").onclick=()=>{close($("reset"));if(paused&&!document.body.classList.contains("menu"))show($("paused"));else if(pendingFinish)scheduleFinish()};
 function showMenu(){
