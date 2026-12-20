@@ -36,6 +36,8 @@ body.miau #pause::before{content:'Ⅱ'}body.miau .tools button:disabled{opacity:
 .score-list{list-style:none;padding:0;margin:12px 0;max-height:42dvh;overflow:auto}
 .score-list li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;border-bottom:1px solid var(--trim);padding:8px 2px}
 .score-list li span{grid-column:1/-1;font-size:.85rem}
+.card.back.illustrated{border-width:1px}
+.card-art.imported-back{object-fit:fill;image-rendering:pixelated}
 .retro-art{background-image:url(cards/retro.png);background-size:1300% 500%;image-rendering:pixelated}
 .local-deck-art{background-size:1300% 400%;image-rendering:pixelated}
 .deck-select{max-width:100%;font:inherit;color:var(--ink);background:var(--panel);padding:7px;border:1px solid var(--trim);border-radius:8px;min-height:42px}
@@ -52,7 +54,7 @@ body.miau #pause::before{content:'Ⅱ'}body.miau .tools button:disabled{opacity:
     height: 100%;
     padding: max(4px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
   }
-  .wrap {max-width: max(340px, calc((100dvh - 106px) * 2.45 + 30px))}
+  .wrap {max-width: var(--fit-board,100%)}
   .status {margin: 0 0 5px; padding: 0 82px 0 6px; min-height: 40px}
   .status small {font-size: 12px}
   #landscapeControls {
@@ -60,7 +62,8 @@ body.miau #pause::before{content:'Ⅱ'}body.miau .tools button:disabled{opacity:
     top: max(4px, env(safe-area-inset-top)); right: max(5px, env(safe-area-inset-right));
     min-height: 40px; font-size: 13px;
   }
-  .grid {gap: clamp(3px, .55vw, 6px); --step: 21px; --down: 7px}
+  .grid {gap: clamp(3px, .55vw, 6px); --step: var(--fit-up,21px); --down: var(--fit-down,7px)}
+  .card .value {font-size: clamp(9px, calc(var(--fit-card,72px) * .19), 24px)}
   .upper {margin-bottom: 6px}
   #message {min-height: 0; margin: 6px 0 0; font-size: 13px}
   #message:empty {display: none}
@@ -174,13 +177,21 @@ function finishPlan(s){
  }
  return won(current)?plan:[];
 }
+function landscapeCardWidth(piles,width,height,gap){
+ const weight=Math.max(0,...piles.map(p=>p.slice(0,-1).reduce((sum,c)=>sum+(c.up?.23:.08),0)));
+ // Two full cards vertically (the foundations and each column's last card)
+ // plus the actual exposed offsets of the tallest stack, in card-width units.
+ const byHeight=height/(2/.70+weight);
+ const byWidth=(width-6*gap)/7;
+ return Math.max(1,Math.floor(Math.min(byHeight,byWidth)));
+}
 function xpSpriteTile(id){
  return [rank(id)-1,[0,2,3,1][suit(id)]];
 }
 function addResult(results,result){
  return results.some(r=>r.id===result.id)?results:[result,...results];
 }
-const api={fresh,draw,move,cardsAt,hint,won,rank,red,suit,foundationFor,recordScore,undoScore,redoScore,hydrateScores,finishPlan,addResult,xpSpriteTile};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
+const api={fresh,draw,move,cardsAt,hint,won,rank,red,suit,foundationFor,recordScore,undoScore,redoScore,hydrateScores,finishPlan,addResult,xpSpriteTile,landscapeCardWidth};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
 })();</script><script src="vendor/fflate.js"></script><script src="vendor/deck-import.js"></script><script>(()=>{"use strict";const $=id=>document.getElementById(id), K="miau-paciencia-v1", suits=["♣","♥","♠","♦"], names=["paus","copas","espadas","ouros"], ranks=["","A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 let prev;try{prev=JSON.parse(localStorage.getItem(K)||"null")}catch{}
 let state=prev?.state??Game.fresh(), past=prev?.past??[], future=prev?.future??[], elapsed=prev?.elapsed??0, theme=prev?.theme??"xp", deck=prev?.deck??"theme", paused=true, start=null, selected=null, clue=null, hasGame=Boolean(prev?.state);
@@ -235,7 +246,7 @@ function paintBack(b){
  if(backStyle==="miau"||backStyle==="theme"&&theme==="miau")decorate(b,"verso.webp");
  else if(backStyle==="retro")decorateRetro(b,null);
  else if(activeBack()){
-  const art=el("img","card-art");art.alt="";art.draggable=false;
+  const art=el("img","card-art imported-back");art.alt="";art.draggable=false;
   art.addEventListener("load",()=>b.classList.add("illustrated"),{once:true});
   art.src=activeBack();b.append(art);if(art.complete&&art.naturalWidth)b.classList.add("illustrated");
  }
@@ -281,7 +292,7 @@ function renderMove(refs){
 }
 function renderCounters(){
  $("score").textContent=state.score??0;$("moves").textContent=state.moves+" jogada"+(state.moves===1?"":"s");
- $("undo").disabled=!past.length;$("redo").disabled=!future.length;tick();
+ $("undo").disabled=!past.length;$("redo").disabled=!future.length;tick();fitLandscape();
 }
 function render(){
  stopMotion();
@@ -707,13 +718,36 @@ window.addEventListener("resize",()=>{if(pendingFinish&&!paused)scheduleFinish()
 main.addEventListener("scroll",()=>{if(pendingFinish&&!paused)scheduleFinish()},{passive:true});
 window.addEventListener("focus",()=>{if(pendingFinish&&!paused)scheduleFinish()});
 const landscape = matchMedia("(orientation: landscape) and (max-height: 540px)");
+function fitLandscape(){
+ if(!landscape.matches||!main.clientWidth||!main.clientHeight)return;
+ const style=getComputedStyle(main);
+ const num=v=>parseFloat(v)||0;
+ const hspace=main.clientWidth-num(style.paddingLeft)-num(style.paddingRight);
+ const top=$("top"), gap=num(getComputedStyle(top).columnGap);
+ const bars=[document.querySelector(".status"),$("message")];
+ const barsHeight=bars.reduce((total,bar)=>{
+  const css=getComputedStyle(bar);if(css.display==="none")return total;
+  return total+bar.getBoundingClientRect().height+num(css.marginTop)+num(css.marginBottom);
+ },0);
+ const vspace=main.clientHeight-num(style.paddingTop)-num(style.paddingBottom)-barsHeight-num(getComputedStyle(top).marginBottom)-4;
+ const card=Game.landscapeCardWidth(state.piles,hspace,vspace,gap);
+ // A narrow stack still needs a readable toolbar; keep its area independent.
+ board.style.setProperty("--fit-board",Math.min(hspace,card*7+6*gap)+"px");
+ board.style.setProperty("--fit-card",card+"px");
+ board.style.setProperty("--fit-up",(card*.23)+"px");
+ board.style.setProperty("--fit-down",(card*.08)+"px");
+}
+const landscapeFitObserver=new ResizeObserver(fitLandscape);
+landscapeFitObserver.observe(main);
+landscapeFitObserver.observe(document.querySelector(".status"));
+landscapeFitObserver.observe($("message"));
 function landscapeControls(open){
  document.body.classList.toggle("landscape-controls",open);
  $("landscapeControls").setAttribute("aria-expanded",String(open));
  $("landscapeControls").textContent=open?"Fechar":"Controles";
 }
 $("landscapeControls").addEventListener("click",()=>landscapeControls(!document.body.classList.contains("landscape-controls")));
-landscape.addEventListener("change",()=>landscapeControls(false));
+landscape.addEventListener("change",()=>{landscapeControls(false);fitLandscape()});
 window.addEventListener("keydown",e=>{
  if(e.key==="Escape"&&!document.querySelector("dialog[open]")&&document.body.classList.contains("landscape-controls")){
   landscapeControls(false);$("landscapeControls").focus();
