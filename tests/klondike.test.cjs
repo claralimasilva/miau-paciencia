@@ -207,3 +207,27 @@ test('landscape sizing fits both long revealed columns and mixed 19-card columns
     assert.ok(w*7+30<=840);
   }
 });
+
+test('XP back cleanup masks only exact magenta in the 2×2 corner blocks', () => {
+  const w = 71, h = 96, pixels = new Uint8ClampedArray(w * h * 4);
+  const set = (x, y, rgba) => pixels.set(rgba, (y * w + x) * 4);
+  const alpha = (x, y) => pixels[(y * w + x) * 4 + 3];
+  const marker = [255, 0, 255, 255];
+  for (const [x, y] of [[0, 0], [70, 0], [0, 95], [70, 95], [1, 0], [70, 1], [1, 95], [35, 40], [17, 0]]) {
+    set(x, y, marker);
+  }
+  set(1, 1, [255, 60, 200, 255]);
+  assert.equal(G.clearLegacyBackCorners(pixels, w, h), true);
+  for (const [x, y] of [[0, 0], [70, 0], [0, 95], [70, 95], [1, 0], [70, 1], [1, 95]]) {
+    assert.equal(alpha(x, y), 0);
+  }
+  for (const [x, y] of [[35, 40], [17, 0], [1, 1]]) assert.equal(alpha(x, y), 255);
+});
+
+test('single-pink-corner art and non-XP dimensions are unchanged', () => {
+  const pixels = new Uint8ClampedArray(71 * 96 * 4);
+  pixels.set([255, 0, 255, 255]);
+  assert.equal(G.clearLegacyBackCorners(pixels, 71, 96), false);
+  assert.equal(G.clearLegacyBackCorners(pixels, 70, 96), false);
+  assert.equal(pixels[3], 255);
+});

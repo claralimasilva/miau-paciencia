@@ -2,6 +2,7 @@ package app.clarals.miaupaciencia;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.util.Base64;
 import java.io.ByteArrayOutputStream;
@@ -10,6 +11,7 @@ import android.os.Bundle;
 import android.os.Build;
 import android.graphics.Insets;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.View;
 import android.os.PowerManager;
 import android.view.Display;
@@ -28,6 +30,42 @@ public final class MainActivity extends Activity {
     private void syncGestureInsets() {
         if (game != null) game.evaluateJavascript("if(window.setMiauGestureSideInsets)window.setMiauGestureSideInsets("+gestureLeft+","+gestureRight+")", null);
     }
+    @SuppressWarnings("deprecation")
+    private void applyLandscapeSystemBars() {
+        final boolean landscape = getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        final View decor = getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT >= 30) {
+            final WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                if (landscape) {
+                    controller.setSystemBarsBehavior(
+                            WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    controller.hide(WindowInsets.Type.systemBars());
+                } else {
+                    controller.show(WindowInsets.Type.systemBars());
+                    controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_BARS_BY_SWIPE);
+                }
+                return;
+            }
+        }
+        final int fullscreen = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+        final int current = decor.getSystemUiVisibility();
+        decor.setSystemUiVisibility(landscape ? current | fullscreen : current & ~fullscreen);
+    }
+
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        applyLandscapeSystemBars();
+        if (game != null) game.requestApplyInsets();
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) applyLandscapeSystemBars();
+    }
+
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().setStatusBarColor(Color.rgb(7,60,36));
@@ -93,6 +131,7 @@ public final class MainActivity extends Activity {
             }
         });
         setContentView(game);
+        applyLandscapeSystemBars();
         game.requestApplyInsets();
         game.loadUrl(GAME);
     }
@@ -129,6 +168,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume(){
         super.onResume();
+        applyLandscapeSystemBars();
         preferSmoothDisplay();
     }
     @SuppressWarnings("deprecation")
