@@ -243,3 +243,30 @@ test('old 2× imports clear only corner-connected magenta, leaving neighboring a
   for(const [x,y] of [[0,0],[3,0],[0,3],[w-1,h-1]])assert.equal(alpha(x,y),0);
   for(const [x,y] of [[1,1],[3,3],[25,0],[42,42]])assert.equal(alpha(x,y),255);
 });
+
+test('stock flip plays exactly once after a successful draw, not when recycling or queued', () => {
+  const source = html.slice(html.indexOf('let stockFlipAudio;'), html.indexOf('function tryFoundation('));
+  class Audio {
+    constructor(src) { assert.equal(src, 'sounds/stock-flip.wav'); }
+    play() { sounds++; return Promise.resolve(); }
+  }
+  let sounds = 0;
+  const state = blank();
+  const outcome = runInNewContext(source + `
+    state.stock = [12];
+    requestDraw();
+    requestDraw(); // recycling
+    flight = { isDraw: true };
+    requestDraw(); // queues, but doesn't play early
+    flight = null;
+    state.stock = []; state.waste = [];
+    requestDraw();
+    ({ queuedDraws, moves: state.moves });
+  `, { Audio, Game: G, state, paused: false, pendingFinish: false, lastTap: null, flight: null,
+        queuedDraws: 0, status() {}, animateFlight() {}, visualCard: () => ({}),
+        apply(next) { Object.assign(state, next); return true; },
+        $: () => ({ children: [{ getBoundingClientRect: () => ({}) }, {}] }) });
+  assert.equal(sounds, 1);
+  assert.equal(outcome.queuedDraws, 1);
+  assert.equal(outcome.moves, 2);
+});
