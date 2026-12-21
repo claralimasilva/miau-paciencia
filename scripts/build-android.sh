@@ -28,7 +28,7 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/classes" "$tmp/dex"
 "$tools/aapt2" compile --dir "$root/src/res" -o "$tmp/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$root/src/AndroidManifest.xml" \
-  -A "$root/src/assets" -o "$tmp/unsigned.apk" "$tmp/resources.zip"
+  -0 wav -A "$root/src/assets" -o "$tmp/unsigned.apk" "$tmp/resources.zip"
 javac -encoding UTF-8 -source 8 -target 8 -classpath "$platform" \
   -d "$tmp/classes" "$root/src/java/MainActivity.java"
 jar cf "$tmp/classes.jar" -C "$tmp/classes" .

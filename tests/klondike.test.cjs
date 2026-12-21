@@ -270,3 +270,14 @@ test('stock flip plays exactly once after a successful draw, not when recycling 
   assert.equal(outcome.queuedDraws, 1);
   assert.equal(outcome.moves, 2);
 });
+
+test('Android routes stock sound to native playback without calling WebView Audio', async () => {
+  const source = html.slice(html.indexOf('let stockFlipAudio;'), html.indexOf('function requestDraw('));
+  const requests = [];
+  runInNewContext(source + 'playStockFlip();', {
+    location: { origin: 'https://appassets.androidplatform.net' },
+    fetch(url, options) { requests.push([url, options.method]); return Promise.resolve(); },
+    Audio: class { constructor() { assert.fail('WebView Audio must not be called'); } },
+  });
+  assert.deepEqual(requests, [['/native-stock-flip', 'POST']]);
+});

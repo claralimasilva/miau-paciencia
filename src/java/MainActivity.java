@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.net.Uri;
+import android.media.AudioAttributes;
+import android.media.SoundPool;
 import android.util.Base64;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -26,6 +28,33 @@ public final class MainActivity extends Activity {
     private static final int PICK_PNG = 231;
     private static final int MAX_IMPORT = 4 * 1024 * 1024;
     private WebView game;
+    private static final String STOCK_FLIP_ROUTE = "https://appassets.androidplatform.net/native-stock-flip";
+    private SoundPool stockSounds;
+    private int stockFlip;
+    private boolean stockFlipLoaded, stockFlipPending;
+
+    private void loadStockSound() {
+        AudioAttributes attributes = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+        stockSounds = new SoundPool.Builder().setMaxStreams(2).setAudioAttributes(attributes).build();
+        stockSounds.setOnLoadCompleteListener((pool, sample, status) -> {
+            if (pool != stockSounds || sample != stockFlip) return;
+            stockFlipLoaded = status == 0;
+            if (stockFlipLoaded && stockFlipPending) playStockSound();
+            stockFlipPending = false;
+        });
+        try (android.content.res.AssetFileDescriptor audio = getAssets().openFd("sounds/stock-flip.wav")) {
+            stockFlip = stockSounds.load(audio, 1);
+        } catch (IOException error) {
+            android.util.Log.w("MiauPaciencia", "Cannot preload stock flip", error);
+        }
+    }
+
+    private void playStockSound() {
+        if (!foreground || stockSounds == null || stockFlip == 0) return;
+        if (!stockFlipLoaded) { stockFlipPending = true; return; }
+        stockSounds.play(stockFlip, 1f, 1f, 1, 0, 1f);
+    }
     private int gestureLeft, gestureRight;
 
     private static final String UPDATE_ROUTE = "https://appassets.androidplatform.net/native-update";
@@ -201,6 +230,7 @@ public final class MainActivity extends Activity {
         super.onCreate(saved);
         getWindow().setStatusBarColor(Color.rgb(7,60,36));
         getWindow().setNavigationBarColor(Color.rgb(7,60,36));
+        loadStockSound();
         game = new WebView(this);
         game.setBackgroundColor(Color.rgb(9,94,50));
         WebSettings cfg=game.getSettings();
@@ -253,6 +283,13 @@ public final class MainActivity extends Activity {
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 android.net.Uri uri = request.getUrl();
+                if (STOCK_FLIP_ROUTE.equals(uri.toString()) && "POST".equals(request.getMethod()) && !request.isForMainFrame()) {
+                    runOnUiThread(() -> {
+                        if (view == game && GAME.equals(view.getUrl())) playStockSound();
+                    });
+                    return new WebResourceResponse("text/plain", "UTF-8", 204, "No Content",
+                            java.util.Collections.singletonMap("Cache-Control", "no-store"), null);
+                }
                 if ("https".equals(uri.getScheme()) && "appassets.androidplatform.net".equals(uri.getHost())) {
                     String path = uri.getPath();
                     String mime = null;
@@ -337,10 +374,12 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause(){
         foreground = false;
+        stockFlipPending = false;
         if(game!=null) game.evaluateJavascript("if (window.pauseGame) window.pauseGame();", null);
         super.onPause();
     }
     @Override protected void onDestroy(){
+        if (stockSounds != null) { stockSounds.release(); stockSounds = null; }
         if(game!=null){game.destroy();game=null;}
         super.onDestroy();
     }
