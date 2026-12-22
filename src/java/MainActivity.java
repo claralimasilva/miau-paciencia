@@ -12,6 +12,7 @@ import java.io.InputStream;
 import android.os.Bundle;
 import android.os.Build;
 import android.graphics.Insets;
+import android.graphics.Rect;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.View;
@@ -56,6 +57,8 @@ public final class MainActivity extends Activity {
         stockSounds.play(stockFlip, 1f, 1f, 1, 0, 1f);
     }
     private int gestureLeft, gestureRight;
+    private boolean playing;
+    private boolean gestureProtection;
 
     private static final String UPDATE_ROUTE = "https://appassets.androidplatform.net/native-update";
     private static final String RELEASES = "https://github.com/claralimasilva/miau-paciencia/releases";
@@ -188,20 +191,56 @@ public final class MainActivity extends Activity {
     }
 
     private void syncGestureInsets() {
-        if (game != null) game.evaluateJavascript("if(window.setMiauGestureSideInsets)window.setMiauGestureSideInsets("+gestureLeft+","+gestureRight+")", null);
+        if (game != null) game.evaluateJavascript("if(window.setMiauGestureSideInsets)window.setMiauGestureSideInsets("+gestureLeft+","+gestureRight+","+gestureProtection+")", null);
     }
+    // The bundled game can only toggle this activity's navigation protection.
+    public final class GameGestures {
+        @JavascriptInterface public void setPlaying(boolean active) {
+            runOnUiThread(() -> {
+                if (game == null || !GAME.equals(game.getUrl()) || isDestroyed()) return;
+                boolean next = active && foreground;
+                if (playing != next) {
+                    playing = next;
+                    applyGameSystemBars();
+                }
+            });
+        }
+    }
+
+    private void updateGestureExclusions() {
+        if (Build.VERSION.SDK_INT < 29 || game == null) return;
+        java.util.ArrayList<Rect> exclusions = new java.util.ArrayList<>(2);
+        int width = game.getWidth(), height = game.getHeight();
+        if (gestureProtection && width > 0 && height > 0) {
+            if (gestureLeft > 0) exclusions.add(new Rect(0, 0, Math.min(gestureLeft, width), height));
+            if (gestureRight > 0) exclusions.add(new Rect(Math.max(0, width - gestureRight), 0, width, height));
+        }
+        game.setSystemGestureExclusionRects(exclusions);
+    }
+
     @SuppressWarnings("deprecation")
-    private void applyLandscapeSystemBars() {
+    private void applyGameSystemBars() {
         final boolean landscape = getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE;
         final View decor = getWindow().getDecorView();
+        // A three-button device has no lateral system gesture insets. Leave its
+        // portrait navigation unchanged. Immersive navigation allows Android to
+        // honor the exclusions beyond the normal 200 dp per edge during play.
+        gestureProtection = Build.VERSION.SDK_INT >= 29 && playing && foreground
+                && hasWindowFocus() && (gestureLeft > 0 || gestureRight > 0);
+        updateGestureExclusions();
+        syncGestureInsets();
         if (Build.VERSION.SDK_INT >= 30) {
             final WindowInsetsController controller = getWindow().getInsetsController();
             if (controller != null) {
-                if (landscape) {
+                if (landscape || gestureProtection) {
                     controller.setSystemBarsBehavior(
                             WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                    controller.hide(WindowInsets.Type.systemBars());
+                    if (landscape) controller.hide(WindowInsets.Type.systemBars());
+                    else {
+                        controller.show(WindowInsets.Type.statusBars());
+                        controller.hide(WindowInsets.Type.navigationBars());
+                    }
                 } else {
                     controller.show(WindowInsets.Type.systemBars());
                     controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_BARS_BY_SWIPE);
@@ -209,21 +248,23 @@ public final class MainActivity extends Activity {
                 return;
             }
         }
-        final int fullscreen = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
-        final int current = decor.getSystemUiVisibility();
-        decor.setSystemUiVisibility(landscape ? current | fullscreen : current & ~fullscreen);
+        final int immersiveNavigation = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+        final int fullscreen = immersiveNavigation | View.SYSTEM_UI_FLAG_FULLSCREEN;
+        final int current = decor.getSystemUiVisibility() & ~fullscreen;
+        decor.setSystemUiVisibility(current | (landscape ? fullscreen
+                : gestureProtection ? immersiveNavigation : 0));
     }
 
     @Override public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config);
-        applyLandscapeSystemBars();
+        applyGameSystemBars();
         if (game != null) game.requestApplyInsets();
     }
 
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused) applyLandscapeSystemBars();
+        applyGameSystemBars();
     }
 
     @Override public void onCreate(Bundle saved) {
@@ -240,14 +281,24 @@ public final class MainActivity extends Activity {
         cfg.setAllowContentAccess(false);
         cfg.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         cfg.setJavaScriptCanOpenWindowsAutomatically(false);
+        game.addJavascriptInterface(new GameGestures(), "MiauGestures");
+        game.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> updateGestureExclusions());
         if (Build.VERSION.SDK_INT >= 29) game.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener(){
             @Override public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
             Insets sides = Build.VERSION.SDK_INT >= 30
-                    ? insets.getInsets(WindowInsets.Type.systemGestures())
+                    ? insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemGestures())
                     : insets.getSystemGestureInsets();
+            // Older Android can report zero while the navigation bar is hidden.
+            // Keep the last visible gesture insets for this active session.
+            if (Build.VERSION.SDK_INT == 29 && gestureProtection && sides.left == 0 && sides.right == 0) {
+                syncGestureInsets();
+                return insets;
+            }
+            boolean changed = gestureLeft != sides.left || gestureRight != sides.right;
             gestureLeft = sides.left;
             gestureRight = sides.right;
-            syncGestureInsets();
+            if (changed) applyGameSystemBars();
+            else syncGestureInsets();
             return insets;
             }
         });
@@ -268,7 +319,7 @@ public final class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 if (GAME.equals(url)) {
                     syncGestureInsets();
-                    view.evaluateJavascript("document.getElementById('checkAppUpdate').hidden=false", null);
+                    view.evaluateJavascript("if(window.syncMiauGameGestures)window.syncMiauGameGestures();document.getElementById('checkAppUpdate').hidden=false", null);
                     checkUpdates(false);
                 }
             }
@@ -309,7 +360,7 @@ public final class MainActivity extends Activity {
             }
         });
         setContentView(game);
-        applyLandscapeSystemBars();
+        applyGameSystemBars();
         game.requestApplyInsets();
         game.loadUrl(GAME);
     }
@@ -347,7 +398,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){
         super.onResume();
         foreground = true;
-        applyLandscapeSystemBars();
+        applyGameSystemBars();
         preferSmoothDisplay();
     }
     @SuppressWarnings("deprecation")
@@ -374,13 +425,15 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause(){
         foreground = false;
+        playing = false;
+        applyGameSystemBars();
         stockFlipPending = false;
         if(game!=null) game.evaluateJavascript("if (window.pauseGame) window.pauseGame();", null);
         super.onPause();
     }
     @Override protected void onDestroy(){
         if (stockSounds != null) { stockSounds.release(); stockSounds = null; }
-        if(game!=null){game.destroy();game=null;}
+        if(game!=null){game.removeJavascriptInterface("MiauGestures");game.destroy();game=null;}
         super.onDestroy();
     }
 }

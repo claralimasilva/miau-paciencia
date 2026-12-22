@@ -281,3 +281,39 @@ test('Android routes stock sound to native playback without calling WebView Audi
   });
   assert.deepEqual(requests, [['/native-stock-flip', 'POST']]);
 });
+
+test('Android gesture protection applies only to visible active gameplay', () => {
+  const active = {hasGame:true,paused:false,menu:false,dialogOpen:false,hidden:false};
+  assert.equal(G.protectGameGestures(active),true);
+  assert.equal(G.protectGameGestures({...active,hasGame:false}),false);
+  for (const field of ['paused','menu','dialogOpen','hidden']) {
+    assert.equal(G.protectGameGestures({...active,[field]:true}),false,field);
+  }
+});
+
+test('gesture bridge unblocks actual touch edges only while Android confirms protection', () => {
+  const start = html.indexOf('window.setMiauGestureSideInsets=');
+  const end = html.indexOf('function clearDrag()', start);
+  assert.ok(start >= 0 && end > start);
+  const calls = [];
+  const sandbox = {
+    window:{MiauGestures:{setPlaying:active=>calls.push(active)}},
+    document:{hidden:false,body:{classList:{contains:()=>sandbox.menu}},querySelector:()=>sandbox.modal?{}:null,querySelectorAll:()=>[]},
+    MutationObserver:class { observe(){} },
+    Game:G,devicePixelRatio:2,innerWidth:400,leftEdge:10,rightEdge:10,
+    hasGame:true,paused:false,menu:false,modal:false
+  };
+  runInNewContext(html.slice(start,end),sandbox);
+  assert.equal(sandbox.nearEdge({pointerType:'touch',clientX:4}),true);
+  sandbox.window.setMiauGestureSideInsets(30,30,true);
+  assert.equal(sandbox.nearEdge({pointerType:'touch',clientX:4}),false);
+  assert.equal(sandbox.nearEdge({pointerType:'touch',clientX:397}),false);
+  sandbox.window.setMiauGestureSideInsets(30,30,false);
+  assert.equal(sandbox.nearEdge({pointerType:'touch',clientX:397}),true);
+  sandbox.window.syncMiauGameGestures();
+  sandbox.paused=true; sandbox.window.syncMiauGameGestures();
+  sandbox.paused=false; sandbox.modal=true; sandbox.window.syncMiauGameGestures();
+  sandbox.modal=false; sandbox.window.syncMiauGameGestures();
+  sandbox.menu=true; sandbox.window.syncMiauGameGestures();
+  assert.deepEqual(calls,[true,false,false,true,false]);
+});
