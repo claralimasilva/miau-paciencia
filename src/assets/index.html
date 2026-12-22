@@ -245,7 +245,10 @@ function xpSpriteTile(id){
 function addResult(results,result){
  return results.some(r=>r.id===result.id)?results:[result,...results];
 }
-const api={fresh,draw,move,cardsAt,hint,won,rank,red,suit,foundationFor,recordScore,undoScore,redoScore,hydrateScores,finishPlan,addResult,xpSpriteTile,landscapeCardWidth,clearLegacyBackCorners};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
+function protectGameGestures({hasGame,paused,menu,dialogOpen,hidden}){
+ return hasGame&&!paused&&!menu&&!dialogOpen&&!hidden;
+}
+const api={protectGameGestures,fresh,draw,move,cardsAt,hint,won,rank,red,suit,foundationFor,recordScore,undoScore,redoScore,hydrateScores,finishPlan,addResult,xpSpriteTile,landscapeCardWidth,clearLegacyBackCorners};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
 })();</script><script src="vendor/fflate.js"></script><script src="vendor/deck-import.js"></script><script>(()=>{"use strict";const $=id=>document.getElementById(id), K="miau-paciencia-v1", suits=["♣","♥","♠","♦"], names=["paus","copas","espadas","ouros"], ranks=["","A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 let prev;try{prev=JSON.parse(localStorage.getItem(K)||"null")}catch{}
 let state=prev?.state??Game.fresh(), past=prev?.past??[], future=prev?.future??[], elapsed=prev?.elapsed??0, theme=prev?.theme??"xp", deck=prev?.deck??"theme", paused=true, start=null, selected=null, clue=null, hasGame=Boolean(prev?.state);
@@ -275,8 +278,8 @@ for(const id of ["options","reset"]){
  $(id).addEventListener("close",()=>{if(pendingFinish&&!paused)scheduleFinish()});
 }
 function show(d){if(!d.open)d.showModal()}
-function pauseGame(){if(!hasGame||$("startMenu").open)return;if(!paused){elapsed=time();start=null;paused=true;clearDrag();selected=null;clue=null;render()}save();if(!$("options").open&&!$("reset").open)show($("paused"))}
-function resumeGame(){close($("paused"));if(paused){paused=false;start=Game.won(state)?null:Date.now()}save();tick();if(pendingFinish)scheduleFinish()}
+function pauseGame(){if(!hasGame||$("startMenu").open)return;if(!paused){elapsed=time();start=null;paused=true;clearDrag();selected=null;clue=null;render()}syncMiauGameGestures();save();if(!$("options").open&&!$("reset").open)show($("paused"))}
+function resumeGame(){close($("paused"));if(paused){paused=false;start=Game.won(state)?null:Date.now()}syncMiauGameGestures();save();tick();if(pendingFinish)scheduleFinish()}
 function key(a){return a.kind+":"+a.i+":"+(a.j??"")}
 function el(tag,cls){let x=document.createElement(tag);if(cls)x.className=cls;return x}
 function usesMiauDeck(){return deck==="miau"||(deck==="theme"&&theme==="miau")}
@@ -402,11 +405,21 @@ const board=$("piles").parentElement, main=document.querySelector("main");
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const touches=new Set();
 let drag=null, lastTap=null, flight=null, queuedDraws=0, leftEdge=10, rightEdge=10;
-window.setMiauGestureSideInsets=(left,right)=>{
- leftEdge=Math.max(10,left/devicePixelRatio);
- rightEdge=Math.max(10,right/devicePixelRatio);
-};
-function nearEdge(e){
+window.setMiauGestureSideInsets=(left,right,protectedGame=false)=>{
+  leftEdge=protectedGame?0:Math.max(10,left/devicePixelRatio);
+  rightEdge=protectedGame?0:Math.max(10,right/devicePixelRatio);
+ };
+ function syncMiauGameGestures(){
+  const active=Game.protectGameGestures({hasGame,paused,menu:document.body.classList.contains("menu"),
+   dialogOpen:!!document.querySelector("dialog[open]"),hidden:document.hidden});
+  window.MiauGestures?.setPlaying(active);
+ }
+ window.syncMiauGameGestures=syncMiauGameGestures;
+ // Only observe dialog open attributes and home-menu class, not card changes.
+ const gestureObserver=new MutationObserver(syncMiauGameGestures);
+ gestureObserver.observe(document.body,{attributes:true,attributeFilter:["class"]});
+ document.querySelectorAll("dialog").forEach(d=>gestureObserver.observe(d,{attributes:true,attributeFilter:["open"]}));
+ function nearEdge(e){
  return e.pointerType==="touch"&&(e.clientX<leftEdge||e.clientX>=innerWidth-rightEdge);
 }
 function clearDrag(){
@@ -885,7 +898,7 @@ window.addEventListener("keydown",e=>{
  }
 });
 window.pauseGame=pauseGame;
-document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame()});
-window.addEventListener("pagehide",()=>{stopMotion();if(!paused){elapsed=time();paused=true;start=null}save()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame();syncMiauGameGestures()});
+window.addEventListener("pagehide",()=>{stopMotion();if(!paused){elapsed=time();paused=true;start=null}syncMiauGameGestures();save()});
 setInterval(()=>{if(!paused){tick();if(Math.floor(time()/1000)%5===0)save()}},1000);
 render();if(Game.won(state)){status("Você ganhou! Miau! 🐾");}showMenu();})();</script></body></html>

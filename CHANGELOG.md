@@ -1,5 +1,9 @@
 # Alterações
 
+## 0.2.6
+
+- Protege as laterais do tabuleiro contra gestos acidentais de voltar durante a partida no Android; os gestos normais retornam ao pausar ou abrir os menus.
+
 ## 0.2.5
 
 - Corrige o som ao virar uma carta do monte no Android.
