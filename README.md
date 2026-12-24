@@ -3,7 +3,7 @@ Paciência Klondike de uma carta, em português. Desenvolvido para Android, sem 
 - **Clássico XP**: mesa verde, naipes grandes e verso azul. Visual original inspirado na Paciência clássica.
 - **Padrão Miau**: mesa lilás e figuras felinas.
 - O app abre em Novo jogo ou Continuar jogo. Arraste a carta ou sequência até o destino. Pausa, desfazer, refazer e dicas ficam no rodapé.
-- Em Ajustes → Controles e acessibilidade, escolha slide (arrastar), toque único ou ambos. O toque prefere fundações, depois colunas com cartas e por fim um espaço vazio legal. Esta é uma ajuda de acesso, não uma estratégia.
+- Em Ajustes → Controles e acessibilidade, escolha slide (arrastar), toque único ou ambos. O toque prefere fundações, depois colunas com cartas e por fim um espaço vazio legal. Esta é uma ajuda de acesso, não uma estratégia. Com slide ativado, arraste a última carta de uma fundação para uma coluna permitida: isso custa 5 pontos, sem usar Desfazer. O toque não retira cartas da fundação.
 - As cartas, o relógio, o tema e até 120 jogadas ficam no próprio aparelho. Ao sair, o tempo para; toque em Continuar ao voltar.
 - A linha permanente usa o pacote **app.clarals.miaupaciencia**. Veja o [guia de assinatura Android](docs/android-signing.md) antes de gerar um APK para distribuição.
  

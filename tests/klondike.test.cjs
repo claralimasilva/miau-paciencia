@@ -66,6 +66,42 @@ test('existing foundations remain valid and can return to the tableau', () => {
   assert.equal(s.found[1].length, 1);
 });
 
+test('foundation returns only its top card to a legal tableau column at a cost of 5', () => {
+  const s={...blank(),score:35,moves:8};
+  s.found[0]=[13,14];
+  s.piles[1]=[{id:2,up:true}]; // black three
+  s.piles[2]=[{id:15,up:true}]; // red three: wrong color
+  s.piles[3]=[{id:3,up:true}]; // black four: wrong rank
+  s.piles[4]=[{id:28,up:false}]; // covered
+  s.found[3]=[0];
+  const before=JSON.stringify(s);
+  for(const dest of [pile(0),pile(2),pile(3),pile(4),found(1),found(3),{kind:'waste',i:0},{kind:'stock',i:0}])
+    assert.equal(G.move(s,found(0),dest),null);
+  assert.equal(G.move(s,{...found(0),j:0},pile(1)),null);
+  assert.equal(G.tapDestination(s,found(0)),null);
+  assert.equal(JSON.stringify(s),before);
+  const back=G.recordScore(s,G.move(s,found(0),pile(1)));
+  assert.deepEqual(Array.from(back.found[0]),[13]);
+  assert.deepEqual(Array.from(back.piles[1],c=>c.id),[2,14]);
+  assert.equal(back.moves,9);
+  assert.equal(back.score,30);
+  assert.equal(back.scoreDelta,-5);
+  assert.equal(JSON.stringify(s),before);
+  const saved=G.hydrateScores(JSON.parse(JSON.stringify({state:back,past:[s],future:[]})));
+  assert.equal(saved.state.score,30);
+  assert.equal(saved.state.scoreDelta,-5);
+  const undone=G.undoScore(saved.state,saved.past[0]);
+  assert.deepEqual(Array.from(undone.state.found[0]),[13,14]);
+  assert.equal(undone.state.score,0);
+  assert.equal(G.redoScore(undone.state,undone.redo).score,0);
+  const king={...blank(),score:3};
+  king.found[2]=Array.from({length:13},(_,i)=>i);
+  const moved=G.move(king,found(2),pile(5));
+  assert.equal(moved.score,0);
+  assert.equal(moved.found[2].length,12);
+  assert.deepEqual(Array.from(moved.piles[5],c=>c.id),[12]);
+});
+
 test('recycling costs 100; undo costs 50 and redo never refunds or charges again', () => {
   const before={...blank(),waste:[0,1],score:180};
   const recycle=G.recordScore(before,G.draw(before),100);
@@ -336,7 +372,7 @@ test('tap chooses legal foundation, occupied column and then an empty column, wi
   assert.equal(G.tapDestination(s, waste).i, 0);
 });
 
-test('tap moves legal sequences, rejects covered or invalid stacks, and can move back from a foundation', () => {
+test('tap moves legal sequences, rejects covered or invalid stacks, and leaves foundations alone', () => {
   const s=blank();
   s.piles[0]=[{id:6,up:false},{id:11,up:true},{id:23,up:true}];
   s.piles[3]=[{id:25,up:true}];
@@ -348,7 +384,7 @@ test('tap moves legal sequences, rejects covered or invalid stacks, and can move
   assert.equal(G.tapDestination(s,pile(0,1)),null);
   s.found[0]=[0];
   s.piles[1]=[{id:14,up:true}];
-  assert.equal(G.tapDestination(s,found(0)).i,1);
+  assert.equal(G.tapDestination(s,found(0)),null);
 });
 
 test('controls are independent and default to traditional drag; disabling both is rejected', () => {
@@ -396,4 +432,51 @@ test('settings use distinct accessible disclosures and both switches, preserve d
   assert.match(options,/id="slideEnabled" type="checkbox" role="switch"/);
   assert.match(options,/id="tapEnabled" type="checkbox" role="switch"/);
   for(const id of ['deckClassic','deckLocal','importDeck','backStyle','importBack','checkAppUpdate','closeOptions'])assert.equal((options.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+});
+
+test('actual pointer handlers return a foundation card only with slide and a valid drop', () => {
+  const callbacks={}, boardCallbacks={};
+  const makeNode=()=>({style:{},classList:{add(){},remove(){}},setAttribute(){},append(){},remove(){},
+    getBoundingClientRect(){return {top:10,left:20,width:50,height:70}}});
+  const ref=found(0), source=makeNode();
+  source.dataset={ref:JSON.stringify(ref)};
+  source.closest=sel=>sel==="[data-ref]"?source:null;
+  const initial={...blank(),score:80,moves:3};
+  initial.found[0]=[13,14]; initial.piles[1]=[{id:2,up:true}];
+  const original=JSON.stringify(initial);
+  let destination=pile(1), hit=source, saves=0;
+  const context={
+    window:{addEventListener:(name,fn)=>callbacks[name]=fn},
+    board:{addEventListener:(name,fn)=>boardCallbacks[name]=fn},
+    touches:new Set(),controls:{slide:true,tap:true},paused:false,pendingFinish:false,flight:null,
+    drag:null,lastTap:null,state:initial,past:[],future:[initial],selected:null,clue:null,autoStartRemaining:0,
+    performance:{now:()=>100},nearEdge:()=>false,key:r=>r.kind+":"+r.i,
+    clearDrag(){context.drag=null},status(){},el:makeNode,card:makeNode,
+    requestAnimationFrame:()=>1,
+    document:{elementFromPoint:()=>hit,querySelectorAll:()=>[],body:{append(){}}},
+    renderMove(){},renderCounters(){},scheduleFinish(){},save(){saves++},Game:G,
+  };
+  const script=html.slice(html.indexOf('function apply(n,refs,'),html.indexOf('const board=$("piles")'));
+  runInNewContext(script,context);
+  const handlers=html.slice(html.indexOf('function tryTapMove(ref,source)'),html.indexOf('window.addEventListener("blur",'));
+  runInNewContext(handlers,context);
+  const begin={pointerId:1,clientX:20,clientY:20,pointerType:"touch",button:0,isPrimary:true,target:source};
+  const end={...begin,clientX:50,clientY:50};
+  function start(){hit=source;callbacks.pointerdown(begin);boardCallbacks.pointerdown(begin)}
+  function drop(dest){destination=dest;hit={closest:s=>s==="[data-dest]"?{dataset:{dest:JSON.stringify(destination)}}:null};callbacks.pointerup(end)}
+  function unchanged(){assert.equal(JSON.stringify(context.state),original);assert.equal(context.past.length,0);assert.equal(context.future.length,1);assert.equal(saves,0)}
+  start();callbacks.pointerup(begin);unchanged(); // touch
+  context.tryTapMove(ref,source);unchanged(); // keyboard activation reaches same handler
+  context.controls={slide:false,tap:true};start();callbacks.pointermove(end);drop(pile(1));unchanged();
+  context.controls={slide:true,tap:true};start();callbacks.pointermove(end);callbacks.pointercancel(end);drop(pile(1));unchanged();
+  start();callbacks.pointermove(end);drop(pile(0));unchanged(); // non-king onto empty
+  start();callbacks.pointermove(end);drop(found(1));unchanged();
+  start();callbacks.pointermove(end);drop(pile(1));
+  assert.equal(context.state.score,75);
+  assert.equal(context.state.scoreDelta,-5);
+  assert.equal(context.state.moves,4);
+  assert.equal(context.state.found[0].length,1);
+  assert.deepEqual(Array.from(context.state.piles[1],c=>c.id),[2,14]);
+  assert.equal(context.past.length,1);assert.equal(context.future.length,0);assert.equal(saves,1);
+  callbacks.pointerup(end);assert.equal(saves,1);
 });

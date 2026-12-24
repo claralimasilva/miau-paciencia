@@ -153,7 +153,7 @@ body.no-slide .card[data-ref]:not(.stock-control){touch-action:pan-y}
 <section class="grid" id="piles" aria-label="Sete colunas de cartas"></section><p id="message" role="status"></p><button type="button" id="skipFinish" class="victory-skip" hidden>Pular animação</button></div></main>
 <nav class="tools" id="gameCommands" aria-label="Comandos"><button id="new">Nova</button><button id="pause">Pausar</button><button id="undo">Desfazer</button><button id="redo">Refazer</button><button id="hint">Dica</button></nav>
 <dialog id="startMenu" aria-labelledby="menuTitle"><div class="crest" aria-hidden="true">♠</div><h2 id="menuTitle">Miau Paciência</h2><button id="homeNew">Novo jogo</button><button id="homeContinue">Continuar jogo</button><button id="homeScores">🏆 Histórico de pontos</button><p id="homeStatus" hidden>Você ainda não tem uma partida salva.</p></dialog><dialog id="paused"><h2>Partida pausada</h2><p>Suas cartas ficaram guardadas.</p><button id="resume" autofocus>Continuar</button><button id="goHome">Menu inicial</button></dialog>
-<dialog id="options" aria-labelledby="optionsTitle"><h2 id="optionsTitle">Ajustes</h2><details class="option-drawer" open><summary>Controles e acessibilidade</summary><div class="option-content"><label class="control-row"><span><strong>Ativar slide</strong><small>Arraste uma carta ou sequência até o destino.</small></span><input id="slideEnabled" type="checkbox" role="switch" checked></label><label class="control-row"><span><strong>Ativar toque</strong><small>Um toque move a carta ou sequência para um destino permitido. Pode não ser a melhor jogada.</small></span><input id="tapEnabled" type="checkbox" role="switch"></label><p id="controlStatus" role="status">Você pode usar os dois controles juntos.</p></div></details><details class="option-drawer"><summary>Aparência</summary><div class="option-content"><p>Tema do jogo: <strong id="themeLabel"></strong></p><button id="xp">Clássico XP</button><button id="miau">Padrão Miau</button></div></details><details class="option-drawer"><summary>Baralho e versos</summary><div class="option-content"><p><strong>Frente das cartas</strong></p><div class="deck-buttons"><button id="deckTheme">Do tema</button><button id="deckClassic">Clássico</button><button id="deckMiau">Ilustrado Miau</button><button id="deckRetro">Retrô em pixel art</button><button id="deckLocal" hidden>Importado</button></div><div class="deck-import"><button id="importDeck">Importar baralho (PNG ou ZIP)</button><button id="removeDeck" hidden>Remover importado</button><input type="file" id="localDeckFile" accept="image/png,.zip,application/zip,application/x-zip-compressed" hidden></div>
+<dialog id="options" aria-labelledby="optionsTitle"><h2 id="optionsTitle">Ajustes</h2><details class="option-drawer" open><summary>Controles e acessibilidade</summary><div class="option-content"><label class="control-row"><span><strong>Ativar slide</strong><small>Arraste uma carta ou sequência até o destino. Voltar da fundação custa 5 pontos.</small></span><input id="slideEnabled" type="checkbox" role="switch" checked></label><label class="control-row"><span><strong>Ativar toque</strong><small>Um toque move a carta ou sequência para um destino permitido. Pode não ser a melhor jogada.</small></span><input id="tapEnabled" type="checkbox" role="switch"></label><p id="controlStatus" role="status">Você pode usar os dois controles juntos.</p></div></details><details class="option-drawer"><summary>Aparência</summary><div class="option-content"><p>Tema do jogo: <strong id="themeLabel"></strong></p><button id="xp">Clássico XP</button><button id="miau">Padrão Miau</button></div></details><details class="option-drawer"><summary>Baralho e versos</summary><div class="option-content"><p><strong>Frente das cartas</strong></p><div class="deck-buttons"><button id="deckTheme">Do tema</button><button id="deckClassic">Clássico</button><button id="deckMiau">Ilustrado Miau</button><button id="deckRetro">Retrô em pixel art</button><button id="deckLocal" hidden>Importado</button></div><div class="deck-import"><button id="importDeck">Importar baralho (PNG ou ZIP)</button><button id="removeDeck" hidden>Remover importado</button><input type="file" id="localDeckFile" accept="image/png,.zip,application/zip,application/x-zip-compressed" hidden></div>
 <p><label for="backStyle"><strong>Verso das cartas</strong></label></p><select id="backStyle" class="deck-select"><option value="theme">Do tema</option><option value="classic">Clássico</option><option value="miau">Miau Luar</option><option value="retro">Retrô em pixel art</option></select>
 <div class="deck-import"><button id="importBack">Importar verso (PNG ou ZIP)</button><button id="removeBack" hidden>Remover verso importado</button></div><p id="deckImportStatus" role="status"></p></div></details><div class="option-footer"><p><a id="checkAppUpdate" href="https://appassets.androidplatform.net/native-update" hidden>Atualizar</a></p><button id="closeOptions">Voltar ao jogo</button></div></dialog>
 <dialog id="scoreHistory" aria-labelledby="scoreTitle"><h2 id="scoreTitle">Histórico de pontos</h2><p id="scoreBest"></p><ol class="score-list" id="scoreEntries"></ol><button id="closeScores">Voltar</button></dialog>
@@ -170,17 +170,17 @@ return {piles,stock:cards,waste:[],found:[[],[],[],[]],moves:0,score:0};
 }
 function draw(s){if(!s.stock.length&&!s.waste.length)return null;let n=clone(s);if(n.stock.length)n.waste.push(n.stock.pop());else{n.stock=n.waste.reverse();n.waste=[];}n.moves++;return n;}
 function cardsAt(s,a){if(a.kind==="waste")return s.waste.slice(-1);
-if(a.kind==="found")return s.found[a.i]?.slice(-1)||[];
+if(a.kind==="found")return a.j===undefined?s.found[a.i]?.slice(-1)||[]:[];
 if(a.kind==="piles"){let p=s.piles[a.i]?.slice(a.j);if(!p?.length||p.some(c=>!c.up))return [];let ids=p.map(c=>c.id);
 return ids.every((id,i)=>i===0||(rank(ids[i-1])===rank(id)+1&&red(ids[i-1])!==red(id)))?ids:[];}return [];}
-function move(s,a,b){if(!a||!b||a.kind===b.kind&&a.i===b.i)return null;const ids=cardsAt(s,a);if(!ids.length)return null;const id=ids[0];
+function move(s,a,b){if(!a||!b||a.kind===b.kind&&a.i===b.i)return null;const ids=cardsAt(s,a);if(!ids.length||a.kind==="found"&&b.kind!=="piles")return null;const id=ids[0];
 if(b.kind==="found"){let p=s.found[b.i];if(!p||ids.length!==1||rank(id)!==p.length+1||(p.length&&suit(id)!==suit(p[0])))return null;}
 else if(b.kind==="piles"){let col=s.piles[b.i];if(!col)return null;let top=col.at(-1);if(top?(!top.up||red(top.id)===red(id)||rank(top.id)!==rank(id)+1):rank(id)!==13)return null;}else return null;
 let n=clone(s);
 let score=n.score||0;
 if(a.kind==="waste")n.waste.pop();else if(a.kind==="found")n.found[a.i].pop();else{let p=n.piles[a.i];p.splice(a.j);if(p.length&&!p.at(-1).up){p.at(-1).up=true;score+=5;}}
 if(b.kind==="found")n.found[b.i].push(id);else n.piles[b.i].push(...ids.map(id=>({id,up:true})));
-n.score=Math.max(0,score+(b.kind==='found'?10:a.kind==='found'?-10:a.kind==='waste'?5:0));n.moves++;return n;}
+n.score=Math.max(0,score+(b.kind==='found'?10:a.kind==='found'?-5:a.kind==='waste'?5:0));n.moves++;return n;}
 function hint(s){let sources=[...s.piles.flatMap((p,i)=>p.flatMap((c,j)=>c.up?[{kind:"piles",i,j}]:[])),{kind:"waste",i:0}];
 for(const a of sources)for(let i=0;i<s.found.length;i++){const b={kind:"found",i};if(move(s,a,b))return [a,b];}
 for(const a of sources)for(let i=0;i<7;i++){const b={kind:"piles",i};if(a.kind==="piles"&&a.j===0&&!s.piles[i].length)continue;if(move(s,a,b))return [a,b];}return null;}
@@ -223,7 +223,7 @@ function foundationFor(s,ref){
  return null;
 }
 function tapDestination(s,ref){
- if(!ref||!["piles","waste","found"].includes(ref.kind)||!cardsAt(s,ref).length)return null;
+ if(!ref||!["piles","waste"].includes(ref.kind)||!cardsAt(s,ref).length)return null;
  const foundation=foundationFor(s,ref);if(foundation)return foundation;
  for(const empty of [false,true]){
   for(let i=0;i<s.piles.length;i++){
@@ -577,6 +577,7 @@ function tryFoundation(ref,source){
 }
 function tryTapMove(ref,source){
  if(paused||pendingFinish||flight||Game.won(state))return;
+ if(ref.kind==="found"){status(controls.slide?"Arraste esta carta para uma coluna permitida (-5 pontos).":"Ative slide em Ajustes para mover esta carta de volta ao tabuleiro.");return;}
  const dest=Game.tapDestination(state,ref);
  if(!dest){status("Nenhum destino permitido para esta carta agora.");return}
  const ids=Game.cardsAt(state,ref),next=Game.move(state,ref,dest);
@@ -652,7 +653,7 @@ window.addEventListener("pointerup",e=>{
  const touch=e.pointerType==="touch";
  if(lastTap?.tag===tag&&now-lastTap.time<=(touch?450:350)&&Math.hypot(coord.x-lastTap.x,coord.y-lastTap.y)<=(touch?24:14)){
   lastTap=null;
-  if(d.ref.kind==="found")status("Esta carta já está na fundação.");
+  if(d.ref.kind==="found")status("Arraste esta carta para uma coluna permitida (-5 pontos).");
   else if(d.ids.length!==1)status("Dê dois toques na última carta da coluna ou arraste a sequência.");
   else tryFoundation(d.ref,source);
  }else lastTap={tag,time:now,...coord};
