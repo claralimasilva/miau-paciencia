@@ -1,5 +1,9 @@
 # Alterações
 
+## Próxima versão
+
+- Com slide ativado, arraste a carta superior da fundação para uma coluna permitida. A jogada válida custa 5 pontos, sem usar Desfazer. O toque não retira cartas da fundação.
+
 ## 0.2.7
 
 - Em Ajustes, escolha Ativar slide, Ativar toque ou os dois juntos. Um toque move a carta ou sequência para um destino permitido, sem prometer a melhor jogada.
