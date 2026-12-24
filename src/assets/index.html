@@ -9,7 +9,22 @@ button{font:inherit;cursor:pointer;min-height:42px;border:1px solid #b9b49c;bord
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,10px);--step:clamp(20px,5vw,32px);--down:clamp(9px,2.8vw,15px)}.upper{margin-bottom:18px}main{overflow-anchor:none}.slot,.card{aspect-ratio: .70;width:100%;min-height:0;padding:0;display:block;position:relative;touch-action:none}.slot,.card.back{touch-action:pan-y}.slot{color:#f5fff8;border:1.5px dashed #e2f7e399;background:#0003;font-size:clamp(17px,5vw,36px)}.card{background:var(--card);color:var(--cardink);border:1px solid #30382e;border-radius:5px;box-shadow:1px 2px 2px #0007;text-align:left}
 .card.red{color:var(--red)}.card .value{position:absolute;left:4px;top:1px;font:bold clamp(17px,4.7vw,34px)/1 Georgia,serif;white-space:nowrap}.card .mid{position:absolute;inset:28% 3% 5%;display:grid;place-items:center;font-size:clamp(18px,6vw,48px);line-height:1}.back{background:repeating-linear-gradient(45deg,#ffffff45 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,#ffffff25 0 1px,transparent 1px 5px),var(--back);border:3px solid #fff9e5;box-shadow:0 1px 2px #000b}.back .mid{color:#fff}
 .column{position:relative;min-width:0}.column .card:not(:first-child){margin-top:calc(-100% / .7 + var(--step))}.column .card.cover-next:not(:last-child)+.card{margin-top:calc(-100% / .7 + var(--down))}.card:focus-visible,.chosen,.hinted{outline:3px solid var(--mark);outline-offset:-2px;z-index:1}.hinted{box-shadow:0 0 9px 2px var(--mark)}
-dialog{max-width:min(91vw,360px);border:2px solid var(--trim);border-radius:12px;padding:19px;background:var(--panel);color:var(--ink);box-shadow:0 14px 35px #0007}dialog::backdrop{background:#000b}dialog h2{margin-top:0}dialog button{margin:4px 3px 0 0;border-color:#817d6b}dialog p{line-height:1.5}.hintText{color:#f4f9df}@media(prefers-reduced-motion:no-preference){.hinted{animation:glow .65s ease infinite alternate}@keyframes glow{from{box-shadow:none}to{box-shadow:0 0 8px 2px var(--mark)}}}
+/* Distinguish the two ends with outlines and numbers, not color alone. */
+.hinted.hint-source,.hinted.hint-dest,.card.hinted.hint-source,.card.hinted.hint-dest{outline:3px solid #ffacd0;outline-offset:-3px;z-index:1;box-shadow:0 0 0 2px #6c204c,0 0 9px 2px #ffc6df}
+.hinted.hint-dest{outline-style:dashed}
+.hinted.hint-source::after,.hinted.hint-dest::after{position:absolute;right:2px;top:2px;min-width:18px;height:18px;padding:0 3px;border-radius:8px;background:#6c204c;color:#fff8fc;font:700 12px/18px system-ui;content:'1';text-align:center;pointer-events:none;z-index:2}
+.hinted.hint-dest::after{content:'2'}
+#noMoves[hidden]{display:none}
+/* Keep its footprint stable during a drag/flight or a modal. */
+body:has(dialog[open]) #noMoves,body:has(.drag-layer) #noMoves{visibility:hidden;pointer-events:none}
+#noMoves{margin:8px 4px 0;padding:12px;border:1px solid var(--trim);border-radius:12px;background:var(--panel);color:var(--ink)}
+#noMoves p{margin:0 0 8px;line-height:1.35}
+#noMovesActions{display:flex;flex-wrap:wrap;gap:8px}
+#noMovesActions button{flex:1 1 auto;min-height:48px;white-space:normal}
+#stuckNew{background:#a43465;color:#fff8fc;border-color:#a43465}
+@media(prefers-color-scheme:dark){.hinted.hint-source,.hinted.hint-dest{outline-color:#ffd3e5;box-shadow:0 0 0 2px #ad4a78,0 0 9px 2px #ffacd0}}
+
+dialog{max-width:min(91vw,360px);border:2px solid var(--trim);border-radius:12px;padding:19px;background:var(--panel);color:var(--ink);box-shadow:0 14px 35px #0007}dialog::backdrop{background:#000b}dialog h2{margin-top:0}dialog button{margin:4px 3px 0 0;border-color:#817d6b}dialog p{line-height:1.5}.hintText{color:#f4f9df}@media(prefers-reduced-motion:no-preference){.hinted{animation:hint-glow .7s ease-in-out 3 alternate}@keyframes hint-glow{from{outline-offset:-3px}to{outline-offset:-1px}}}
 .tools{z-index:5;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:var(--dark);border-top:1px solid #ffffff55}.tools button{min-width:0;padding:4px 1px;font-size:clamp(12px,3.35vw,16px);min-height:48px}.tools button::before{display:block;font-size:18px;line-height:20px}#new::before{content:'♠'}#pause::before{content:'Ⅱ'}#undo::before{content:'↶'}#redo::before{content:'↷'}#hint::before{content:'☀'}.card .value small{font-size:.68em;margin-left:1px}@media(max-width:350px){.card .value{left:2px;font-size:16px}} body.menu header,body.menu main,body.menu .tools{visibility:hidden}body.menu{background:var(--table)}#startMenu{width:min(88vw,350px);text-align:center;padding:26px 22px}#startMenu h2{margin:7px 0 19px;font-size:27px}#startMenu button{display:block;width:100%;margin:9px 0;min-height:48px}#homeNew{color:white;background:var(--top);border-color:transparent}.crest{font-size:40px}.drag-layer{position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden}.drag-proxy{position:absolute;pointer-events:none;will-change:transform;contain:layout style}.drag-proxy .card{position:absolute;left:0;width:100%;pointer-events:none}.drag-from{opacity:.45}.card.illustrated{background:none;border-color:transparent;box-shadow:none}/* Miau Luar prints its own ranks and suits. Keep text for classic and the pre-load fallback only. */.card.illustrated>:is(.value,.mid){visibility:hidden}.card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;visibility:hidden}.illustrated>.card-art{visibility:visible}.deck-buttons{display:flex;gap:5px;flex-wrap:wrap}.deck-buttons button[aria-pressed="true"]{outline:2px solid var(--top);outline-offset:1px}/* Keep the entire 2:3 illustration visible; use the width reclaimed from padding and gaps. */
 @media(max-width:550px) and (orientation:portrait){main{padding-inline:2px}.grid{gap:2px;--card-ratio:.66666667}.slot,.card{aspect-ratio:var(--card-ratio)}.column .card:not(:first-child){margin-top:calc(-100% / var(--card-ratio) + var(--step))}.column .card.cover-next:not(:last-child)+.card{margin-top:calc(-100% / var(--card-ratio) + var(--down))}}
 .card[data-ref],.stock-control{touch-action:none}
@@ -150,7 +165,7 @@ body.no-slide .card[data-ref]:not(.stock-control){touch-action:pan-y}
 <main>
 <div class="game-hud"><div class="status" role="group" aria-label="Informações da partida"><small>Tempo <span id="time">00:00</span></small><small><span id="score">0</span> pontos</small><small id="moves"></small></div><button id="landscapeControls" type="button" aria-expanded="false" aria-controls="gameHeader gameCommands">Controles</button></div><div class="wrap">
 <section class="grid upper" id="top" aria-label="Monte e fundações"></section>
-<section class="grid" id="piles" aria-label="Sete colunas de cartas"></section><p id="message" role="status"></p><button type="button" id="skipFinish" class="victory-skip" hidden>Pular animação</button></div></main>
+<section class="grid" id="piles" aria-label="Sete colunas de cartas"></section><p id="message" role="status"></p><section id="noMoves" aria-label="Sugestão de nova partida" hidden><p id="noMovesText" role="status"></p><div id="noMovesActions"><button id="stuckNew" type="button">Nova partida</button><button id="stuckContinue" type="button">Continuar</button><button id="stuckUndo" type="button">Desfazer (−50 pts)</button></div></section><button type="button" id="skipFinish" class="victory-skip" hidden>Pular animação</button></div></main>
 <nav class="tools" id="gameCommands" aria-label="Comandos"><button id="new">Nova</button><button id="pause">Pausar</button><button id="undo">Desfazer</button><button id="redo">Refazer</button><button id="hint">Dica</button></nav>
 <dialog id="startMenu" aria-labelledby="menuTitle"><div class="crest" aria-hidden="true">♠</div><h2 id="menuTitle">Miau Paciência</h2><button id="homeNew">Novo jogo</button><button id="homeContinue">Continuar jogo</button><button id="homeScores">🏆 Histórico de pontos</button><p id="homeStatus" hidden>Você ainda não tem uma partida salva.</p></dialog><dialog id="paused"><h2>Partida pausada</h2><p>Suas cartas ficaram guardadas.</p><button id="resume" autofocus>Continuar</button><button id="goHome">Menu inicial</button></dialog>
 <dialog id="options" aria-labelledby="optionsTitle"><h2 id="optionsTitle">Ajustes</h2><details class="option-drawer" open><summary>Controles e acessibilidade</summary><div class="option-content"><label class="control-row"><span><strong>Ativar slide</strong><small>Arraste uma carta ou sequência até o destino. Voltar da fundação custa 5 pontos.</small></span><input id="slideEnabled" type="checkbox" role="switch" checked></label><label class="control-row"><span><strong>Ativar toque</strong><small>Um toque move a carta ou sequência para um destino permitido. Pode não ser a melhor jogada.</small></span><input id="tapEnabled" type="checkbox" role="switch"></label><p id="controlStatus" role="status">Você pode usar os dois controles juntos.</p></div></details><details class="option-drawer"><summary>Aparência</summary><div class="option-content"><p>Tema do jogo: <strong id="themeLabel"></strong></p><button id="xp">Clássico XP</button><button id="miau">Padrão Miau</button></div></details><details class="option-drawer"><summary>Baralho e versos</summary><div class="option-content"><p><strong>Frente das cartas</strong></p><div class="deck-buttons"><button id="deckTheme">Do tema</button><button id="deckClassic">Clássico</button><button id="deckMiau">Ilustrado Miau</button><button id="deckRetro">Retrô em pixel art</button><button id="deckLocal" hidden>Importado</button></div><div class="deck-import"><button id="importDeck">Importar baralho (PNG ou ZIP)</button><button id="removeDeck" hidden>Remover importado</button><input type="file" id="localDeckFile" accept="image/png,.zip,application/zip,application/x-zip-compressed" hidden></div>
@@ -183,7 +198,34 @@ if(b.kind==="found")n.found[b.i].push(id);else n.piles[b.i].push(...ids.map(id=>
 n.score=Math.max(0,score+(b.kind==='found'?10:a.kind==='found'?-5:a.kind==='waste'?5:0));n.moves++;return n;}
 function hint(s){let sources=[...s.piles.flatMap((p,i)=>p.flatMap((c,j)=>c.up?[{kind:"piles",i,j}]:[])),{kind:"waste",i:0}];
 for(const a of sources)for(let i=0;i<s.found.length;i++){const b={kind:"found",i};if(move(s,a,b))return [a,b];}
-for(const a of sources)for(let i=0;i<7;i++){const b={kind:"piles",i};if(a.kind==="piles"&&a.j===0&&!s.piles[i].length)continue;if(move(s,a,b))return [a,b];}return null;}
+for(const a of sources)for(let i=0;i<7;i++){const b={kind:"piles",i};if(a.kind==="piles"&&a.j===0&&!s.piles[i].length)continue;if(move(s,a,b))return [a,b];}
+ // Returning a foundation top is an option only after ordinary moves.
+ for(let i=0;i<s.found.length;i++)for(let j=0;j<s.piles.length;j++){
+  const a={kind:"found",i},b={kind:"piles",i:j};if(move(s,a,b))return [a,b];
+ }
+ return null;}
+function moveAvailability(s){
+ if(won(s))return {kind:"won"};
+ const visible=hint(s);if(visible)return {kind:"move",hint:visible};
+ if(!s.stock.length&&!s.waste.length)return {kind:"blocked"};
+ // Draw one, including recycling: a bounded pass checks every reachable
+ // exposed waste card without altering or revealing the live board.
+ const stock=[...s.stock],waste=[...s.waste];
+ const steps=stock.length+waste.length+1,a={kind:"waste",i:0};
+ for(let step=0;step<steps;step++){
+  if(stock.length)waste.push(stock.pop());
+  else if(waste.length){stock.push(...waste.reverse());waste.length=0;}
+  if(!waste.length)continue;
+  const simulated={...s,stock,waste};
+  if(s.found.some((_,i)=>move(simulated,a,{kind:"found",i}))||
+     s.piles.some((_,i)=>move(simulated,a,{kind:"piles",i})))return {kind:"draw"};
+ }
+ return {kind:"cycle"};
+}
+function noMoveKey(s){
+ // Position within the stock cycle, score, time and recycling are irrelevant.
+ return JSON.stringify([s.piles,s.found,[...s.stock,...s.waste].sort((a,b)=>a-b)]);
+}
 const scoreOf=s=>s.score??0;
 function recordScore(previous,next,penalty=0){
  const scoreDelta=scoreOf(next)-scoreOf(previous);
@@ -295,7 +337,7 @@ function addResult(results,result){
 function protectGameGestures({hasGame,paused,menu,dialogOpen,hidden}){
  return hasGame&&!paused&&!menu&&!dialogOpen&&!hidden;
 }
-const api={protectGameGestures,fresh,draw,move,cardsAt,hint,won,rank,red,suit,foundationFor,tapDestination,controlPreferences,toggleControl,recordScore,undoScore,redoScore,hydrateScores,finishPlan,addResult,xpSpriteTile,landscapeCardWidth,clearLegacyBackCorners};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
+const api={protectGameGestures,fresh,draw,move,cardsAt,hint,moveAvailability,noMoveKey,won,rank,red,suit,foundationFor,tapDestination,controlPreferences,toggleControl,recordScore,undoScore,redoScore,hydrateScores,finishPlan,addResult,xpSpriteTile,landscapeCardWidth,clearLegacyBackCorners};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
 })();</script><script src="vendor/fflate.js"></script><script src="vendor/deck-import.js"></script><script>(()=>{"use strict";const $=id=>document.getElementById(id), K="miau-paciencia-v1", suits=["♣","♥","♠","♦"], names=["paus","copas","espadas","ouros"], ranks=["","A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 let prev;try{prev=JSON.parse(localStorage.getItem(K)||"null")}catch{}
 const CONTROLS_KEY="miau-paciencia-controls-v1";
@@ -329,6 +371,7 @@ if(backStyle.startsWith("local")&&!activeBack())backStyle="theme";
 if(!localDeck&&deck==="local")deck="theme";
 let gameId=prev?.gameId??newId(), results=Array.isArray(prev?.results)?prev.results:[], pendingFinish=!!prev?.pendingFinish;
 let autoStartRemaining=0, autoTimer=null, celebration=null, winTimer=null, historyReturn=null;
+let noMovePending=false,noMoveTimer=null,dismissedNoMoveKey=null;
 const durationText=ms=>{const sec=Math.max(0,Math.floor(ms/1000));return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0")};
 function time(){return elapsed+(start===null?0:Math.max(0,Date.now()-start))}
 function save(){if(!hasGame)return;try{localStorage.setItem(K,JSON.stringify({state,past,future,elapsed:time(),paused,theme,deck,backStyle,gameId,results,pendingFinish}))}catch{}}
@@ -340,7 +383,7 @@ for(const id of ["options","reset"]){
 }
 function show(d){if(!d.open)d.showModal()}
 function pauseGame(){if(!hasGame||$("startMenu").open)return;if(!paused){elapsed=time();start=null;paused=true;clearDrag();selected=null;clue=null;render()}syncMiauGameGestures();save();if(!$("options").open&&!$("reset").open)show($("paused"))}
-function resumeGame(){close($("paused"));if(paused){paused=false;start=Game.won(state)?null:Date.now()}syncMiauGameGestures();save();tick();if(pendingFinish)scheduleFinish()}
+function resumeGame(){close($("paused"));if(paused){paused=false;start=Game.won(state)?null:Date.now()}syncMiauGameGestures();save();tick();if(pendingFinish)scheduleFinish();else if(hasGame&&state.moves>0&&!Game.won(state))queueNoMoveCheck()}
 function key(a){return a.kind+":"+a.i+":"+(a.j??"")}
 function el(tag,cls){let x=document.createElement(tag);if(cls)x.className=cls;return x}
 function usesMiauDeck(){return deck==="miau"||(deck==="theme"&&theme==="miau")}
@@ -402,17 +445,34 @@ if(back){b.setAttribute("aria-label","Carta virada");b.tabIndex=-1;b.dataset.cov
 const rank=Game.rank(id), ss=Game.suit(id);
 b.setAttribute("aria-label",ranks[rank]+" de "+names[ss]);
 b.dataset.ref=JSON.stringify(ref);b.onclick=e=>{if(e.detail===0&&controls.tap&&!paused&&!pendingFinish&&!flight&&!Game.won(state))tryTapMove(ref,b)};if(selected&&key(selected)===key(ref))b.classList.add("chosen");
-if(clue&&key(clue[0])===key(ref))b.classList.add("hinted");
+if(clue&&key(clue[0])===key(ref))markHint(b,"source");
 let a=el("span","value");a.textContent=ranks[rank];const suitMark=el("small");suitMark.textContent=suits[ss];a.append(suitMark);b.append(a);
 let c=el("span","mid");c.textContent=theme==="miau"&&rank>=11?["😺","😽","😸"][rank-11]:suits[ss];b.append(c);if(usesMiauDeck())decorate(b,names[ss]+"/"+(rank===1?"as":ranks[rank])+".webp");else if(deck==="retro")decorateRetro(b,id);else if(deck==="local"&&localDeck)decorateLocal(b,id);return b;
 }
 function slot(txt,label,ref){const b=el("button","slot");b.type="button";b.textContent=txt;b.setAttribute("aria-label",label);if(ref)b.dataset.ref=JSON.stringify(ref);return b}
-function container(ref){const col=el("div","column");col.dataset.dest=JSON.stringify(ref);if(clue&&clue[1].kind===ref.kind&&clue[1].i===ref.i)col.classList.add("hinted");return col}
+function markHint(node,role){
+ const label=node.getAttribute("aria-label")||"";
+ node.dataset.hintLabel=label;
+ node.setAttribute("aria-label",label+(role==="source"?"; origem sugerida":"; destino sugerido"));
+ node.classList.add("hinted","hint-"+role);
+}
+function clearHintVisuals(){
+ document.querySelectorAll(".hinted").forEach(node=>{
+  node.classList.remove("hinted","hint-source","hint-dest");
+  if(node.dataset.hintLabel!==undefined){node.setAttribute("aria-label",node.dataset.hintLabel);delete node.dataset.hintLabel;}
+ });
+}
+function markDestination(col,ref){
+ if(clue?.[1]?.kind===ref.kind&&clue[1].i===ref.i)markHint(col.lastElementChild,"dest");
+ return col;
+}
+function container(ref){const col=el("div","column");col.dataset.dest=JSON.stringify(ref);return col}
 function paintStock(){
  const hasStock=state.stock.length>0;
  const stock=slot(hasStock?"":"↻",hasStock?"Virar uma carta do monte":"Recolher o descarte");
  if(hasStock){stock.classList.replace("slot","card");stock.classList.add("back");paintBack(stock);}
  stock.classList.add("stock-control");
+ if(clue?.[0]?.kind==="stock")markHint(stock,"source");
  stock.onclick=e=>{if(e.detail===0)requestDraw()};
  return stock;
 }
@@ -420,12 +480,12 @@ function paintWaste(){return state.waste.length?card(state.waste.at(-1),{kind:"w
 function paintFoundation(i){
  const p=state.found[i],dst={kind:"found",i},wrap=container(dst);
  wrap.append(p.length?card(p.at(-1),dst):slot("","Fundação "+(i+1)+" vazia",dst));
- return wrap;
+ return markDestination(wrap,dst);
 }
 function paintPile(i){
  const p=state.piles[i],dst={kind:"piles",i},col=container(dst);
  if(p.length)p.forEach((v,j)=>col.append(card(v.id,{...dst,j},!v.up,!v.up)));else col.append(slot("K","Coluna "+(i+1)+" vazia",dst));
- return col;
+ return markDestination(col,dst);
 }
 function renderMove(refs){
  for(const ref of refs){
@@ -455,12 +515,12 @@ function render(){
  $("piles").replaceChildren(...state.piles.map((_,i)=>paintPile(i)));
  renderCounters();
 }
-function apply(n,refs,penalty=0,skipMotion=false){if(!n||paused)return false;past.push(state);if(past.length>120)past.shift();future=[];state=Game.recordScore(state,n,penalty);selected=clue=null;
+function apply(n,refs,penalty=0,skipMotion=false){if(!n||paused)return false;if(clue)clearHintVisuals();hideNoMoves();past.push(state);if(past.length>120)past.shift();future=[];state=Game.recordScore(state,n,penalty);selected=clue=null;
  if(Game.won(state))recordWin(!skipMotion);
  else status("");
  if(refs){renderMove(refs);renderCounters()}else render();
  if(!Game.won(state)){pendingFinish=Game.finishPlan(state).length>0;if(pendingFinish&&!skipMotion)scheduleFinish();else if(!pendingFinish)autoStartRemaining=0}
- save();return true;
+ save();if(!pendingFinish&&!Game.won(state))queueNoMoveCheck();return true;
 }
 const board=$("piles").parentElement, main=document.querySelector("main");
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
@@ -479,8 +539,34 @@ window.setMiauGestureSideInsets=(left,right,protectedGame=false)=>{
  // Only observe dialog open attributes and home-menu class, not card changes.
  const gestureObserver=new MutationObserver(syncMiauGameGestures);
  gestureObserver.observe(document.body,{attributes:true,attributeFilter:["class"]});
- document.querySelectorAll("dialog").forEach(d=>gestureObserver.observe(d,{attributes:true,attributeFilter:["open"]}));
- function nearEdge(e){
+ document.querySelectorAll("dialog").forEach(d=>{gestureObserver.observe(d,{attributes:true,attributeFilter:["open"]});d.addEventListener("close",()=>{if(noMovePending)queueNoMoveCheck()})});
+ function hideNoMoves(){$("noMoves").hidden=true}
+function canCheckNoMoves(){
+ return hasGame&&!paused&&!Game.won(state)&&state.moves>0&&!pendingFinish&&!flight&&!drag&&
+  !document.hidden&&!document.body.classList.contains("menu")&&!document.querySelector("dialog[open]");
+}
+function offerNoMoves(availability=Game.moveAvailability(state),explicit=false){
+ if(!canCheckNoMoves())return;
+ if(availability.kind==="move"||availability.kind==="draw"){hideNoMoves();dismissedNoMoveKey=null;return;}
+ if(availability.kind!=="blocked"&&availability.kind!=="cycle")return;
+ const key=Game.noMoveKey(state);
+ if(!explicit&&dismissedNoMoveKey===key)return;
+ $("noMovesText").textContent=availability.kind==="cycle"
+  ?"Você pode continuar virando ou reciclando o monte, mas nenhuma carta alcançável oferece uma jogada útil nesta posição. Quer tentar uma nova partida?"
+  :"Não encontrei uma jogada útil nesta posição. Você pode desfazer ou começar outra partida.";
+ $("stuckUndo").disabled=!past.length;
+ $("noMoves").hidden=false;
+}
+function queueNoMoveCheck(){
+ noMovePending=true;
+ if(noMoveTimer!==null)return;
+ noMoveTimer=setTimeout(()=>{
+  noMoveTimer=null;
+  if(!canCheckNoMoves())return;
+  noMovePending=false;offerNoMoves();
+ },0);
+}
+function nearEdge(e){
  return e.pointerType==="touch"&&(e.clientX<leftEdge||e.clientX>=innerWidth-rightEdge);
 }
 function clearDrag(){
@@ -488,6 +574,7 @@ function clearDrag(){
  drag?.layer?.remove();
  drag?.sources?.forEach(e=>e.classList.remove("drag-from"));
  drag=null;
+ if(noMovePending)queueNoMoveCheck();
 }
 function stopMotion(){
  $("skipFinish").hidden=true;
@@ -496,7 +583,7 @@ function stopMotion(){
  if(flight){const old=flight;flight=null;old.arrival.classList.remove("flight-arrival");old.animation.cancel();old.turn?.cancel();old.layer.remove();}
 }
 function visualCard(source){
- const copy=source.cloneNode(true);copy.removeAttribute("data-ref");copy.classList.remove("hinted","chosen","drag-from");
+ const copy=source.cloneNode(true);copy.removeAttribute("data-ref");copy.classList.remove("hinted","hint-source","hint-dest","chosen","drag-from");
  copy.inert=true;return copy;
 }
 function fitVisible(rect){
@@ -539,6 +626,7 @@ function animateFlight(source,arrival,back=null,auto=false,autoDuration=210){
   if(flight!==active)return;
   flight=null;arrival.classList.remove("flight-arrival");layer.remove();
   while(!flight&&queuedDraws>0){queuedDraws--;requestDraw();}
+  if(noMovePending)queueNoMoveCheck();
  };
 }
 let stockFlipAudio;
@@ -619,7 +707,7 @@ window.addEventListener("pointermove",e=>{
   if(Math.hypot(dx,dy)<tapSlop)return;
   lastTap=null;
   if(d.stock||!controls.slide){clearDrag();return;}
-  clue=null;document.querySelectorAll(".hinted").forEach(el=>el.classList.remove("hinted"));
+  if(clue){clearHintVisuals();clue=null;}
   d.sources.forEach(el=>el.classList.add("drag-from"));
   d.proxy=el("div","drag-proxy");d.proxy.setAttribute("aria-hidden","true");d.proxy.inert=true;
   d.proxy.style.cssText="left:"+d.box.left+"px;top:"+d.box.top+"px;width:"+d.box.width+"px";
@@ -662,9 +750,25 @@ window.addEventListener("pointercancel",e=>{touches.delete(e.pointerId);lastTap=
 window.addEventListener("blur",()=>{touches.clear();stopMotion();});
 window.addEventListener("resize",stopMotion);
 main.addEventListener("scroll",stopMotion,{passive:true});
-$("undo").onclick=()=>{if(!past.length||paused)return;pendingFinish=false;const result=Game.undoScore(state,past.pop());future.push(result.redo);state=result.state;if(start===null&&!Game.won(state))start=Date.now();selected=clue=null;status("Jogada desfeita.");render();save()};
-$("redo").onclick=()=>{if(!future.length||paused)return;pendingFinish=false;past.push(state);state=Game.redoScore(state,future.pop());selected=clue=null;render();if(Game.won(state))recordWin();else status("Jogada refeita.");save()};
-$("hint").onclick=()=>{if(paused)return;if(Game.won(state)){status("Você já ganhou esta partida!");return;}clue=Game.hint(state);selected=null;render();status(clue?"Dica: mova a carta destacada para o espaço marcado.":state.stock.length||state.waste.length?"Dica: vire outra carta do monte.":"Não encontrei outra jogada. Tente Desfazer.")};
+$("undo").onclick=()=>{if(!past.length||paused)return;hideNoMoves();pendingFinish=false;const result=Game.undoScore(state,past.pop());future.push(result.redo);state=result.state;if(start===null&&!Game.won(state))start=Date.now();selected=clue=null;status("Jogada desfeita.");render();save();queueNoMoveCheck()};
+$("redo").onclick=()=>{if(!future.length||paused)return;hideNoMoves();pendingFinish=false;past.push(state);state=Game.redoScore(state,future.pop());selected=clue=null;render();if(Game.won(state))recordWin();else status("Jogada refeita.");save();if(!Game.won(state))queueNoMoveCheck()};
+$("hint").onclick=()=>{
+ if(paused||pendingFinish||drag||flight||document.querySelector("dialog[open]"))return;
+ if(Game.won(state)){status("Você já ganhou esta partida!");return;}
+ const availability=Game.moveAvailability(state);
+ clue=availability.hint??(availability.kind==="draw"?[{kind:"stock"},null]:null);
+ selected=null;render();
+ if(availability.kind==="move"){
+  const fromFoundation=clue[0].kind==="found";
+  status(fromFoundation&&!controls.slide?"Dica: ative slide para arrastar a carta 1 da fundação até o espaço 2 (−5 pontos).":
+   fromFoundation?"Dica: arraste a carta 1 da fundação até o espaço 2 (−5 pontos).":
+   controls.slide?"Dica: mova a carta 1 para o destino 2.":"Dica: a carta 1 tem um destino possível (2). O toque pode escolher outro.");
+ }else if(availability.kind==="draw")status("Dica: vire ou recicle o monte; há uma carta alcançável.");
+ else{status("Não encontrei uma jogada útil nesta posição.");offerNoMoves(availability,true);}
+};
+$("stuckContinue").onclick=()=>{dismissedNoMoveKey=Game.noMoveKey(state);hideNoMoves();$("hint").focus()};
+$("stuckUndo").onclick=()=>{hideNoMoves();$("undo").click();$("undo").focus()};
+$("stuckNew").onclick=()=>{$("new").click()};
 $("pause").onclick=pauseGame;$("resume").onclick=resumeGame;$("paused").addEventListener("cancel",e=>e.preventDefault());
 $("slideEnabled").onchange=e=>changeControl("slide",e.target.checked);$("tapEnabled").onchange=e=>changeControl("tap",e.target.checked);
 $("settings").onclick=()=>{stopMotion();renderControls();show($("options"))};$("closeOptions").onclick=()=>{close($("options"));if(paused)show($("paused"));else if(pendingFinish)scheduleFinish()};
@@ -775,14 +879,14 @@ $("removeBack").onclick=()=>{
 };
 $("new").onclick=()=>{stopMotion();show($("reset"))};$("cancelNew").onclick=()=>{close($("reset"));if(paused&&!document.body.classList.contains("menu"))show($("paused"));else if(pendingFinish)scheduleFinish()};
 function showMenu(){
- landscapeControls(false);
+ hideNoMoves();landscapeControls(false);
  if(!paused){elapsed=time();start=null;paused=true;}
  stopMotion();clue=null;close($("paused"));document.body.classList.add("menu");
  $("homeContinue").disabled=!hasGame;$("homeStatus").hidden=hasGame;
  show($("startMenu"));save();
 }
 function leaveMenu(){close($("startMenu"));document.body.classList.remove("menu")}
-function newGame(){autoStartRemaining=0;close($("victory"));gameId=newId();pendingFinish=false;hasGame=true;state=Game.fresh();past=[];future=[];elapsed=0;paused=false;start=Date.now();selected=clue=null;leaveMenu();close($("reset"));close($("paused"));status("");render();save()}
+function newGame(){hideNoMoves();noMovePending=false;dismissedNoMoveKey=null;autoStartRemaining=0;close($("victory"));gameId=newId();pendingFinish=false;hasGame=true;state=Game.fresh();past=[];future=[];elapsed=0;paused=false;start=Date.now();selected=clue=null;leaveMenu();close($("reset"));close($("paused"));status("");render();save()}
 $("confirmNew").onclick=()=>{
  if(!$("reset").open)return;
  if(hasGame&&!Game.won(state)){
@@ -944,7 +1048,7 @@ function fitLandscape(){
  const top=$("top"), gap=num(getComputedStyle(top).columnGap);
  const hud=document.querySelector(".game-hud");
  document.body.style.setProperty("--game-hud-end",hud.getBoundingClientRect().bottom+3+"px");
- const bars=[hud,$("message")];
+ const bars=[hud,$("message"),$("noMoves")];
  const barsHeight=bars.reduce((total,bar)=>{
   const css=getComputedStyle(bar);if(css.display==="none"||css.position==="fixed")return total;
   return total+bar.getBoundingClientRect().height+num(css.marginTop)+num(css.marginBottom);
@@ -961,6 +1065,7 @@ const landscapeFitObserver=new ResizeObserver(fitLandscape);
 landscapeFitObserver.observe(main);
 landscapeFitObserver.observe(document.querySelector(".game-hud"));
 landscapeFitObserver.observe($("message"));
+landscapeFitObserver.observe($("noMoves"));
 function landscapeControls(open){
  document.body.classList.toggle("landscape-controls",open);
  $("landscapeControls").setAttribute("aria-expanded",String(open));

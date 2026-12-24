@@ -1,5 +1,10 @@
 # Alterações
 
+## 0.2.9
+
+- A sugestão de nova partida aparece quando não há jogada útil visível nem carta jogável no ciclo do monte. Você pode continuar, desfazer ou confirmar uma nova partida.
+- A dica destaca origem e destino em rosa, com indicação numerada e animação discreta opcional.
+
 ## 0.2.8
 
 - Com slide ativado, arraste a carta superior da fundação para uma coluna permitida. A jogada válida custa 5 pontos, sem usar Desfazer. O toque não retira cartas da fundação.
