@@ -502,8 +502,7 @@ test('availability distinguishes useful moves, draw-one reachability and cycling
   assert.equal(G.moveAvailability(s).kind,'move');
   assert.equal(G.moveAvailability(s).hint[0].kind,'waste');
   s.waste=[];s.stock=[];s.found[0]=[13,14];
-  assert.equal(G.moveAvailability(s).kind,'move');
-  assert.equal(G.moveAvailability(s).hint[0].kind,'found');
+  assert.equal(G.moveAvailability(s).kind,'loop'); // returning then re-adding the same card would repeat
   s.found[0]=[];
   s.piles[2]=[{id:8,up:false},{id:25,up:true}]; // king can uncover a card
   assert.equal(G.moveAvailability(s).kind,'move');
@@ -517,13 +516,13 @@ test('no useful move suggestion waits for active board and never changes the gam
   const before=JSON.stringify(s);
   const nodes={noMoves:{hidden:true},noMovesText:{},stuckUndo:{},hint:{focus(){}},new:{click(){newRequests++}},undo:{click(){undoRequests++},focus(){}},stuckContinue:{},stuckNew:{}};
   let newRequests=0,undoRequests=0,queued=[],modal=false,menu=false;
-  const ctx={Game:G,state:s,hasGame:true,paused:false,pendingFinish:false,flight:null,drag:null,
-    past:[s],noMovePending:false,noMoveTimer:null,dismissedNoMoveKey:null,$:id=>nodes[id],
+  const ctx={performance,Game:G,state:s,hasGame:true,paused:false,pendingFinish:false,flight:null,drag:null,
+    past:[s],noMovePending:false,noMoveTimer:null,dismissedNoMoveKey:null,activeNoMoveKey:null,$:id=>nodes[id],
     document:{hidden:false,body:{classList:{contains:()=>menu}},querySelector:()=>modal?{}:null},
     setTimeout(fn){queued.push(fn);return queued.length}};
   runInNewContext(html.slice(html.indexOf('function hideNoMoves()'),html.indexOf('function nearEdge(e)')),ctx);
   runInNewContext(html.slice(html.indexOf('$("stuckContinue").onclick'),html.indexOf('$("pause").onclick')),ctx);
-  function flush(){const fn=queued.shift();if(fn)fn()}
+  function flush(){while(queued.length)queued.shift()()}
   ctx.drag={};ctx.queueNoMoveCheck();flush();assert.equal(nodes.noMoves.hidden,true);
   ctx.drag=null;ctx.flight={};ctx.queueNoMoveCheck();flush();assert.equal(nodes.noMoves.hidden,true);
   ctx.flight=null;ctx.pendingFinish=true;ctx.queueNoMoveCheck();flush();assert.equal(nodes.noMoves.hidden,true);
@@ -541,7 +540,7 @@ test('no useful move suggestion waits for active board and never changes the gam
   assert.match(html,/\$\("new"\)\.onclick=\(\)=>\{stopMotion\(\);show\(\$\("reset"\)\)\}/);
 });
 
-test('hint marks numbered source and destination and clears accessibility labels', () => {
+test('hint marks selected source and destination and clears accessibility labels', () => {
   const make=label=>{
     const classes=new Set(),attrs={'aria-label':label};
     return {dataset:{},classes,attrs,classList:{add:(...xs)=>xs.forEach(x=>classes.add(x)),remove:(...xs)=>xs.forEach(x=>classes.delete(x))},
@@ -555,7 +554,7 @@ test('hint marks numbered source and destination and clears accessibility labels
   assert.match(from.attrs['aria-label'],/origem sugerida/);assert.match(to.attrs['aria-label'],/destino sugerido/);
   ctx.clearHintVisuals();assert.equal(from.classes.size,0);assert.equal(to.classes.size,0);
   assert.equal(from.attrs['aria-label'],'Dois de copas');assert.equal(to.attrs['aria-label'],'Três de paus');
-  assert.match(html,/prefers-reduced-motion:no-preference\)\{\.hinted\{animation:hint-glow/);
+  assert.doesNotMatch(html,/\.hinted\.hint-(?:source|dest)::after/);
 });
 
 test('restored blocked game rechecks on Continue without requiring a hint', () => {
@@ -563,8 +562,8 @@ test('restored blocked game rechecks on Continue without requiring a hint', () =
   const initial=JSON.stringify(state);
   const nodes={paused:{},noMoves:{hidden:true},noMovesText:{},stuckUndo:{}};
   let queued=[],saved=0;
-  const ctx={Game:G,state,hasGame:true,paused:true,pendingFinish:false,flight:null,drag:null,
-    past:[state],noMovePending:false,noMoveTimer:null,dismissedNoMoveKey:null,$:id=>nodes[id],
+  const ctx={performance,Game:G,state,hasGame:true,paused:true,pendingFinish:false,flight:null,drag:null,
+    past:[state],noMovePending:false,noMoveTimer:null,dismissedNoMoveKey:null,activeNoMoveKey:null,$:id=>nodes[id],
     document:{hidden:false,body:{classList:{contains:()=>false}},querySelector:()=>null},
     setTimeout(fn){queued.push(fn);return queued.length},close(){},syncMiauGameGestures(){},
     save(){saved++},tick(){},scheduleFinish(){assert.fail('unexpected auto-finish')},start:null};
@@ -573,10 +572,167 @@ test('restored blocked game rechecks on Continue without requiring a hint', () =
   ctx.resumeGame();
   assert.equal(ctx.paused,false);
   assert.equal(queued.length,1);
-  queued.shift()();
+  while(queued.length)queued.shift()();
   assert.equal(nodes.noMoves.hidden,false);
   assert.equal(JSON.stringify(ctx.state),initial);
   assert.equal(saved,1);
   // Do not dismantle the layout under a drag or a modal.
   assert.match(html,/body:has\(dialog\[open\]\) #noMoves,body:has\(\.drag-layer\) #noMoves\{visibility:hidden;pointer-events:none\}/);
+});
+
+test('hint declines a two-position reversal without claiming insolubility', () => {
+  const a={...blank(),moves:5,score:80};
+  a.piles[0]=[{id:3,up:true},{id:15,up:true}];
+  a.piles[1]=[{id:29,up:true}];
+  const b=G.move(a,pile(0,1),pile(1)),again=G.move(b,pile(1,1),pile(0));
+  assert.ok(b&&again);
+  assert.equal(G.positionKey(a),G.positionKey(again));
+  assert.equal(G.moveAvailability(a).kind,'loop');
+  assert.equal(G.moveAvailability(again,[a,b]).kind,'loop');
+  assert.equal(G.moveAvailability(again,[a,b]).hint,undefined);
+  const restored=G.hydrateScores(JSON.parse(JSON.stringify({state:again,past:[a,b],future:[]})));
+  assert.equal(G.moveAvailability(restored.state,restored.past).kind,'loop');
+  const undone=G.undoScore(restored.state,restored.past.at(-1));
+  assert.equal(G.moveAvailability(undone.state,[a]).kind,'loop');
+  assert.equal(G.moveAvailability(G.fresh(()=>0.31)).kind,'move');
+});
+
+test('search recognizes a four-position cycle and prefers real alternatives', () => {
+  const a=blank();
+  a.piles[0]=[{id:3,up:true},{id:15,up:true}];
+  a.piles[1]=[{id:29,up:true}];
+  a.piles[2]=[{id:21,up:true},{id:7,up:true}];
+  a.piles[3]=[{id:47,up:true}];
+  const b=G.move(a,pile(0,1),pile(1));
+  const c=G.move(b,pile(2,1),pile(3));
+  const d=G.move(c,pile(1,1),pile(0));
+  const again=G.move(d,pile(3,1),pile(2));
+  assert.equal(G.positionKey(a),G.positionKey(again));
+  assert.equal(G.moveAvailability(again,[a,b,c,d]).kind,'loop');
+  const draw={...again,stock:[0,27],waste:[]};
+  assert.equal(G.moveAvailability(draw,[a,b,c,d]).kind,'draw');
+  const before=G.positionKey(draw),reversed={...draw,stock:[27,0]};
+  assert.notEqual(before,G.positionKey(reversed)); // order is meaningful
+  assert.notEqual(before,G.positionKey({...draw,stock:[],waste:[0,27]}));
+  const reveal={...blank(),moves:3};
+  reveal.piles[0]=[{id:5,up:false},{id:15,up:true}];
+  reveal.piles[1]=[{id:29,up:true}];
+  reveal.piles[2]=[{id:21,up:true},{id:7,up:true}];
+  reveal.piles[3]=[{id:47,up:true}];
+  const revealBefore=G.positionKey(reveal);
+  const suggestion=G.moveAvailability(reveal);
+  assert.equal(suggestion.kind,'move');
+  assert.equal(suggestion.hint[0].i,0);
+  assert.equal(G.move(reveal,...suggestion.hint).piles[0][0].up,true);
+  assert.equal(G.positionKey(reveal),revealBefore); // no mutation
+});
+
+test('hint selects exactly the movable tail and actual destination without badges', () => {
+  const ctx={};
+  runInNewContext(html.slice(html.indexOf('function hintSourceMatches('),html.indexOf('function markHint(')),ctx);
+  const clue=[pile(2,3),pile(4)];
+  assert.equal(ctx.hintSourceMatches(clue,pile(2,2)),false);
+  assert.equal(ctx.hintSourceMatches(clue,pile(2,3)),true);
+  assert.equal(ctx.hintSourceMatches(clue,pile(2,4)),true);
+  assert.equal(ctx.hintSourceMatches(clue,pile(2,5)),true);
+  assert.equal(ctx.hintSourceMatches(clue,pile(4,3)),false);
+  assert.equal(ctx.hintSourceMatches([found(0),pile(4)],found(0)),true);
+  assert.match(html,/markHint\(col\.lastElementChild,"dest"\)/);
+  assert.match(html,/hintSourceMatches\(clue,ref\)/);
+  assert.doesNotMatch(html,/\.hinted\.hint-(?:source|dest)::after/);
+  assert.doesNotMatch(html,/animation:hint-glow/);
+});
+
+test('bounded lookahead returns a foundation card to unlock actual progress instead of reversing it', () => {
+  const s=blank();
+  s.found[1]=[13,14,15,16,17]; // red five on foundation
+  s.piles[0]=[{id:8,up:false},{id:3,up:true}]; // black four needs red five
+  s.piles[1]=[{id:5,up:true}]; // black six accepts the red five
+  const previous=G.positionKey(s);
+  const first=G.moveAvailability(s);
+  assert.equal(first.kind,'move');
+  assert.equal(first.hint[0].kind,'found');
+  assert.equal(first.hint[0].i,1);
+  const rearranged=G.move(s,...first.hint);
+  assert.equal(rearranged.found[1].length,4);
+  const advance=G.moveAvailability(rearranged,[s]);
+  assert.equal(advance.kind,'move');
+  assert.equal(advance.hint[0].kind,'piles');
+  assert.equal(advance.hint[0].i,0);
+  assert.equal(G.move(rearranged,...advance.hint).piles[0][0].up,true);
+  assert.equal(G.positionKey(s),previous);
+});
+
+test('actual Dica button offers the loop notice instead of highlighting reverse moves', () => {
+  const state={...blank(),moves:9,score:88};
+  state.piles[0]=[{id:3,up:true},{id:15,up:true}];
+  state.piles[1]=[{id:29,up:true}];
+  const first=G.move(state,pile(0,1),pile(1)),next=G.move(first,pile(1,1),pile(0));
+  const before=JSON.stringify(next),nodes={hint:{},stuckContinue:{},stuckNew:{},stuckUndo:{}};
+  let offered=null,message='',renders=0,queued=[];
+  const ctx={performance,Game:G,hasGame:true,noMovePending:false,noMoveTimer:null,state:next,past:[state,first],selected:null,clue:null,paused:false,pendingFinish:false,drag:null,flight:null,
+    controls:{slide:true,tap:false},document:{hidden:false,body:{classList:{contains:()=>false}},querySelector:()=>null},$:id=>nodes[id],
+    setTimeout(fn){queued.push(fn);return queued.length},
+    render(){renders++},status(s){message=s},offerNoMoves(a,explicit){offered={a,explicit}}};
+  runInNewContext(html.slice(html.indexOf('let availabilityJob=null'),html.indexOf('function nearEdge(e)')),ctx);
+  ctx.canCheckNoMoves=()=>true;
+  runInNewContext(html.slice(html.indexOf('function canCheckHint()'),html.indexOf('$("stuckContinue").onclick')),ctx);
+  nodes.hint.onclick();
+  assert.match(message,/Buscando/);
+  while(queued.length)queued.shift()();
+  assert.equal(ctx.clue,null);
+  assert.equal(offered.a.kind,'loop');
+  assert.equal(offered.explicit,true);
+  assert.equal(renders,1);
+  assert.match(message,/Não encontrei/);
+  assert.equal(JSON.stringify(ctx.state),before);
+  // A newly reachable card in stock is a real alternative; do not offer reset.
+  ctx.state={...next,stock:[0]};offered=null;
+  nodes.hint.onclick();while(queued.length)queued.shift()();
+  assert.equal(ctx.clue[0].kind,'stock');assert.equal(offered,null);
+});
+
+test('seed 12 and 15 suggestions stop after sustained reversals, without claiming insolubility', () => {
+  for (const seed of [12,15]) {
+    let x=seed, state=G.fresh(()=>((x=(1664525*x+1013904223)>>>0)/2**32)), past=[];
+    let outcome;
+    for(let i=0;i<120;i++){
+      outcome=G.moveAvailability(state,past);
+      const next=outcome.kind==='move'?G.move(state,...outcome.hint):outcome.kind==='draw'?G.draw(state):null;
+      if(!next)break;
+      past.push(state);state=next;
+      if(past.length>120)past.shift();
+    }
+    assert.ok(['stalled','uncertain','loop','cycle','blocked','won'].includes(outcome.kind), 'seed '+seed);
+    assert.ok(state.moves<120, 'do not keep proposing speculative reversals for seed '+seed);
+    assert.equal(outcome.hint,undefined);
+  }
+});
+test('availability is shared, yields between UI turns, and stale jobs never publish after undo/reset',()=>{
+  let queued=[],starts=0,work=0,results=[],t=0;
+  const start={...blank(),moves:6},next={...blank(),moves:5};
+  const Game={...G,*availabilitySteps(s){
+    starts++;
+    for(let i=0;i<12;i++){work++;yield;}
+    return {kind:'move',hint:['test',s.moves]};
+  }};
+  const ctx={Game,state:start,past:[],noMovePending:false,noMoveTimer:null,
+    canCheckNoMoves:()=>true,canCheckHint:()=>true,
+    performance:{now:()=>t++},
+    setTimeout(fn){queued.push(fn);return queued.length},
+    offerNoMoves(a){results.push(['auto',a.hint[1]])},showHintResult(a){results.push(['explicit',a.hint[1]])}};
+  runInNewContext(html.slice(html.indexOf('let availabilityJob=null'),html.indexOf('function nearEdge(e)')),ctx);
+  ctx.queueNoMoveCheck();ctx.queueNoMoveCheck(true);ctx.queueNoMoveCheck(true);
+  assert.equal(queued.length,1);assert.equal(work,0);
+  queued.shift()();assert.equal(work,4);assert.equal(starts,1);assert.equal(results.length,0);
+  ctx.state=next;ctx.queueNoMoveCheck();
+  while(queued.length)queued.shift()();
+  assert.deepEqual(results,[['auto',5]]);assert.equal(starts,2);
+  ctx.queueNoMoveCheck(true);while(queued.length)queued.shift()();
+  assert.deepEqual(results,[['auto',5],['explicit',5]]);assert.equal(starts,2);
+  ctx.state={...blank(),moves:3};ctx.queueNoMoveCheck(true);queued.shift()();
+  runInNewContext('availabilityJob=null;noMovePending=false;state={moves:0};past=[];',ctx);
+  ctx.canCheckNoMoves=()=>false;
+  while(queued.length)queued.shift()();
+  assert.deepEqual(results,[['auto',5],['explicit',5]]);assert.equal(starts,3);
 });
