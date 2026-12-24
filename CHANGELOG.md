@@ -1,5 +1,11 @@
 # Alterações
 
+## 0.2.10
+
+- Dicas selecionam a sequência inteira que pode ser movida e a carta ou espaço de destino, sem números.
+- A busca por uma jogada útil considera posições já visitadas e alternativas antes de sugerir outra partida quando os movimentos parecem repetir o tabuleiro.
+- A busca roda em etapas curtas para manter os controles disponíveis e reutiliza o resultado se o tabuleiro não mudou.
+
 ## 0.2.9
 
 - A sugestão de nova partida aparece quando não há jogada útil visível nem carta jogável no ciclo do monte. Você pode continuar, desfazer ou confirmar uma nova partida.

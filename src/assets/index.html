@@ -9,11 +9,10 @@ button{font:inherit;cursor:pointer;min-height:42px;border:1px solid #b9b49c;bord
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,10px);--step:clamp(20px,5vw,32px);--down:clamp(9px,2.8vw,15px)}.upper{margin-bottom:18px}main{overflow-anchor:none}.slot,.card{aspect-ratio: .70;width:100%;min-height:0;padding:0;display:block;position:relative;touch-action:none}.slot,.card.back{touch-action:pan-y}.slot{color:#f5fff8;border:1.5px dashed #e2f7e399;background:#0003;font-size:clamp(17px,5vw,36px)}.card{background:var(--card);color:var(--cardink);border:1px solid #30382e;border-radius:5px;box-shadow:1px 2px 2px #0007;text-align:left}
 .card.red{color:var(--red)}.card .value{position:absolute;left:4px;top:1px;font:bold clamp(17px,4.7vw,34px)/1 Georgia,serif;white-space:nowrap}.card .mid{position:absolute;inset:28% 3% 5%;display:grid;place-items:center;font-size:clamp(18px,6vw,48px);line-height:1}.back{background:repeating-linear-gradient(45deg,#ffffff45 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,#ffffff25 0 1px,transparent 1px 5px),var(--back);border:3px solid #fff9e5;box-shadow:0 1px 2px #000b}.back .mid{color:#fff}
 .column{position:relative;min-width:0}.column .card:not(:first-child){margin-top:calc(-100% / .7 + var(--step))}.column .card.cover-next:not(:last-child)+.card{margin-top:calc(-100% / .7 + var(--down))}.card:focus-visible,.chosen,.hinted{outline:3px solid var(--mark);outline-offset:-2px;z-index:1}.hinted{box-shadow:0 0 9px 2px var(--mark)}
-/* Distinguish the two ends with outlines and numbers, not color alone. */
-.hinted.hint-source,.hinted.hint-dest,.card.hinted.hint-source,.card.hinted.hint-dest{outline:3px solid #ffacd0;outline-offset:-3px;z-index:1;box-shadow:0 0 0 2px #6c204c,0 0 9px 2px #ffc6df}
-.hinted.hint-dest{outline-style:dashed}
-.hinted.hint-source::after,.hinted.hint-dest::after{position:absolute;right:2px;top:2px;min-width:18px;height:18px;padding:0 3px;border-radius:8px;background:#6c204c;color:#fff8fc;font:700 12px/18px system-ui;content:'1';text-align:center;pointer-events:none;z-index:2}
-.hinted.hint-dest::after{content:'2'}
+/* Highlight the entire movable tail and the actual destination card, without badges or layout changes. */
+.hinted.hint-source,.card.hinted.hint-source{outline:2px solid #ffd3e5;outline-offset:-2px;z-index:1;box-shadow:inset 0 0 0 1px #9d3d68}
+.hinted.hint-dest,.card.hinted.hint-dest{outline:3px solid #ee73a8;outline-offset:-3px;z-index:1;box-shadow:0 0 0 1px #692046}
+.hinted:focus-visible{outline-color:var(--mark);outline-style:double}
 #noMoves[hidden]{display:none}
 /* Keep its footprint stable during a drag/flight or a modal. */
 body:has(dialog[open]) #noMoves,body:has(.drag-layer) #noMoves{visibility:hidden;pointer-events:none}
@@ -22,9 +21,9 @@ body:has(dialog[open]) #noMoves,body:has(.drag-layer) #noMoves{visibility:hidden
 #noMovesActions{display:flex;flex-wrap:wrap;gap:8px}
 #noMovesActions button{flex:1 1 auto;min-height:48px;white-space:normal}
 #stuckNew{background:#a43465;color:#fff8fc;border-color:#a43465}
-@media(prefers-color-scheme:dark){.hinted.hint-source,.hinted.hint-dest{outline-color:#ffd3e5;box-shadow:0 0 0 2px #ad4a78,0 0 9px 2px #ffacd0}}
+@media(prefers-color-scheme:dark){.hinted.hint-source,.card.hinted.hint-source{outline-color:#ffbad9}.hinted.hint-dest,.card.hinted.hint-dest{outline-color:#ff87bd}}
 
-dialog{max-width:min(91vw,360px);border:2px solid var(--trim);border-radius:12px;padding:19px;background:var(--panel);color:var(--ink);box-shadow:0 14px 35px #0007}dialog::backdrop{background:#000b}dialog h2{margin-top:0}dialog button{margin:4px 3px 0 0;border-color:#817d6b}dialog p{line-height:1.5}.hintText{color:#f4f9df}@media(prefers-reduced-motion:no-preference){.hinted{animation:hint-glow .7s ease-in-out 3 alternate}@keyframes hint-glow{from{outline-offset:-3px}to{outline-offset:-1px}}}
+dialog{max-width:min(91vw,360px);border:2px solid var(--trim);border-radius:12px;padding:19px;background:var(--panel);color:var(--ink);box-shadow:0 14px 35px #0007}dialog::backdrop{background:#000b}dialog h2{margin-top:0}dialog button{margin:4px 3px 0 0;border-color:#817d6b}dialog p{line-height:1.5}.hintText{color:#f4f9df}
 .tools{z-index:5;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:var(--dark);border-top:1px solid #ffffff55}.tools button{min-width:0;padding:4px 1px;font-size:clamp(12px,3.35vw,16px);min-height:48px}.tools button::before{display:block;font-size:18px;line-height:20px}#new::before{content:'♠'}#pause::before{content:'Ⅱ'}#undo::before{content:'↶'}#redo::before{content:'↷'}#hint::before{content:'☀'}.card .value small{font-size:.68em;margin-left:1px}@media(max-width:350px){.card .value{left:2px;font-size:16px}} body.menu header,body.menu main,body.menu .tools{visibility:hidden}body.menu{background:var(--table)}#startMenu{width:min(88vw,350px);text-align:center;padding:26px 22px}#startMenu h2{margin:7px 0 19px;font-size:27px}#startMenu button{display:block;width:100%;margin:9px 0;min-height:48px}#homeNew{color:white;background:var(--top);border-color:transparent}.crest{font-size:40px}.drag-layer{position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden}.drag-proxy{position:absolute;pointer-events:none;will-change:transform;contain:layout style}.drag-proxy .card{position:absolute;left:0;width:100%;pointer-events:none}.drag-from{opacity:.45}.card.illustrated{background:none;border-color:transparent;box-shadow:none}/* Miau Luar prints its own ranks and suits. Keep text for classic and the pre-load fallback only. */.card.illustrated>:is(.value,.mid){visibility:hidden}.card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;visibility:hidden}.illustrated>.card-art{visibility:visible}.deck-buttons{display:flex;gap:5px;flex-wrap:wrap}.deck-buttons button[aria-pressed="true"]{outline:2px solid var(--top);outline-offset:1px}/* Keep the entire 2:3 illustration visible; use the width reclaimed from padding and gaps. */
 @media(max-width:550px) and (orientation:portrait){main{padding-inline:2px}.grid{gap:2px;--card-ratio:.66666667}.slot,.card{aspect-ratio:var(--card-ratio)}.column .card:not(:first-child){margin-top:calc(-100% / var(--card-ratio) + var(--step))}.column .card.cover-next:not(:last-child)+.card{margin-top:calc(-100% / var(--card-ratio) + var(--down))}}
 .card[data-ref],.stock-control{touch-action:none}
@@ -204,23 +203,116 @@ for(const a of sources)for(let i=0;i<7;i++){const b={kind:"piles",i};if(a.kind==
   const a={kind:"found",i},b={kind:"piles",i:j};if(move(s,a,b))return [a,b];
  }
  return null;}
-function moveAvailability(s){
- if(won(s))return {kind:"won"};
- const visible=hint(s);if(visible)return {kind:"move",hint:visible};
- if(!s.stock.length&&!s.waste.length)return {kind:"blocked"};
- // Draw one, including recycling: a bounded pass checks every reachable
- // exposed waste card without altering or revealing the live board.
- const stock=[...s.stock],waste=[...s.waste];
- const steps=stock.length+waste.length+1,a={kind:"waste",i:0};
- for(let step=0;step<steps;step++){
-  if(stock.length)waste.push(stock.pop());
-  else if(waste.length){stock.push(...waste.reverse());waste.length=0;}
-  if(!waste.length)continue;
-  const simulated={...s,stock,waste};
-  if(s.found.some((_,i)=>move(simulated,a,{kind:"found",i}))||
-     s.piles.some((_,i)=>move(simulated,a,{kind:"piles",i})))return {kind:"draw"};
+// An exact position excludes only time, score and counters. Draw-one is the
+// rule of this game; stock/waste order matters for detecting repeated states.
+function positionKey(s){
+ return JSON.stringify([s.piles.map(p=>p.map(c=>[c.id,c.up])),s.stock,s.waste,s.found]);
+}
+function progressCounts(s){
+ return {covered:s.piles.reduce((n,p)=>n+p.filter(c=>!c.up).length,0),
+  deck:s.stock.length+s.waste.length,found:s.found.reduce((n,p)=>n+p.length,0),
+  empty:s.piles.filter(p=>!p.length).length};
+}
+function recentProgressFloor(s,history){
+ const base=progressCounts(s),seen=new Set([positionKey(s)]);
+ let repeated=false;
+ const directions=new Map();let priorState=s,turns=0;
+ // A newly uncovered card or a card taken out of stock/waste represents
+ // genuine progress. Do not mistake returning a foundation for new progress.
+ for(let i=history.length-1;i>=0;i--){
+  const prior=history[i],v=progressCounts(prior);
+  if(v.covered!==base.covered||v.deck!==base.deck)break;
+  const key=positionKey(prior);if(seen.has(key))repeated=true;
+  const changes=[];
+  for(const kind of ["piles","found"])for(let j=0;j<prior[kind].length;j++){
+   const delta=priorState[kind][j].length-prior[kind][j].length;
+   if(delta)changes.push({kind,i:j,delta});
+  }
+  if(changes.length===2&&changes[0].delta===-changes[1].delta){
+   const from=changes.find(c=>c.delta<0),to=changes.find(c=>c.delta>0);
+   const direction=stepDirection([from,to]);directions.set(direction,(directions.get(direction)||0)+1);
+  }
+  priorState=prior;turns++;
+  seen.add(key);base.found=Math.max(base.found,v.found);base.empty=Math.max(base.empty,v.empty);
  }
- return {kind:"cycle"};
+ return {base,seen,repeated,directions,turns};
+}
+function stepDirection([a,b]){return a.kind+":"+a.i+">"+b.kind+":"+b.i;
+}
+function legalProgressOptions(s){
+ const out=[],sources=[...s.piles.flatMap((p,i)=>p.flatMap((c,j)=>c.up?[{kind:"piles",i,j}]:[])),{kind:"waste",i:0}];
+ function add(a,b){const next=move(s,a,b);if(next)out.push({step:[a,b],next});}
+ for(const a of sources)for(let i=0;i<s.found.length;i++)add(a,{kind:"found",i});
+ for(const a of sources)for(let i=0;i<s.piles.length;i++){
+  if(a.kind==="piles"&&a.j===0&&!s.piles[i].length)continue;
+  add(a,{kind:"piles",i});
+ }
+ for(let i=0;i<s.found.length;i++)for(let j=0;j<s.piles.length;j++)add({kind:"found",i},{kind:"piles",i:j});
+ return out;
+}
+function reachableStockMove(s){
+ // Draw-one recycling makes every stock/waste ID reachable. Check legal
+ // destinations directly, without cloning the board for every card.
+ return [...s.stock,...s.waste].some(id=>
+  s.found.some(p=>rank(id)===p.length+1&&(!p.length||suit(id)===suit(p[0])))||
+  s.piles.some(p=>{const top=p.at(-1);return top?top.up&&red(top.id)!==red(id)&&rank(top.id)===rank(id)+1:rank(id)===13;}));
+}
+// This iterator yields between inspected nodes. UI callers share one cached
+// job for the exact immutable board/history and run short, cancellable slices.
+function* availabilitySteps(s,history=[]){
+ if(won(s))return {kind:"won"};
+ const {base,seen,repeated,directions,turns}=recentProgressFloor(s,history);
+ const visited=new Set([positionKey(s)]),loopStates=new Set([noMoveKey(s)]);
+ const queue=[{state:s,first:null,depth:0}];
+ const maxNodes=96,maxDepth=4;
+ let truncated=false,hasMoves=false,alternative=null,avoidedReversal=false;
+ const result=first=>first?{kind:"move",hint:first}:{kind:"draw"};
+ const useful=n=>{
+  const v=progressCounts(n);
+  return v.covered<base.covered||v.deck<base.deck||v.found>base.found||v.empty>base.empty;
+ };
+ const reverses=first=>turns>=8&&(directions.get(stepDirection(first))||0)>=2&&
+  (directions.get(stepDirection([first[1],first[0]]))||0)>=2;
+ for(let at=0;at<queue.length;at++){
+  const node=queue[at],options=legalProgressOptions(node.state);
+  if(at===0)hasMoves=options.length>0;
+  for(const opt of options)if(useful(opt.next))return result(node.first??opt.step);
+  if(reachableStockMove(node.state))return result(node.first);
+  const keyed=options.map(opt=>({...opt,key:positionKey(opt.next)}));
+  keyed.sort((a,b)=>Number(seen.has(a.key))-Number(seen.has(b.key)));
+  for(const opt of keyed){
+   if(visited.has(opt.key))continue;
+   const first=node.first??opt.step;
+   if(!seen.has(opt.key)){
+    if(reverses(first))avoidedReversal=true;
+    else if(alternative===null)alternative=first;
+   }
+   if(queue.length>=maxNodes||node.depth>=maxDepth){truncated=true;continue;}
+   visited.add(opt.key);loopStates.add(noMoveKey(opt.next));
+   queue.push({state:opt.next,first,depth:node.depth+1});
+  }
+  yield;
+ }
+ if(!hasMoves)return {kind:s.stock.length||s.waste.length?"cycle":"blocked"};
+ if(!truncated)return {kind:"loop",dismissKey:JSON.stringify([...loopStates].sort())};
+ // Even a novel exact position can be another permutation of the same
+ // reversing pair. After sustained repetition, prefer a truthful choice
+ // over sending the player through dozens of speculative permutations.
+ const repeatedPair=[...directions.keys()].some(k=>{
+  const [a,b]=k.split(">");return directions.get(k)>=2&&(directions.get(b+">"+a)||0)>=2;
+ });
+ if(turns>=12&&repeatedPair)return {kind:"stalled",dismissKey:noMoveKey(s)};
+ if(alternative)return {kind:"move",hint:alternative,exploratory:true};
+ // A cutoff is never proof of a dead end. Offer a choice only if the
+ // observed play repeatedly reversed directions without measurable progress.
+ if(avoidedReversal||(turns>=8&&repeated))return {kind:"stalled",dismissKey:noMoveKey(s)};
+ return {kind:"uncertain"};
+}
+// Synchronous helper for deterministic engine tests, never called by UI.
+function moveAvailability(s,history=[]){
+ const steps=availabilitySteps(s,history);let next;
+ do{next=steps.next();}while(!next.done);
+ return next.value;
 }
 function noMoveKey(s){
  // Position within the stock cycle, score, time and recycling are irrelevant.
@@ -337,7 +429,7 @@ function addResult(results,result){
 function protectGameGestures({hasGame,paused,menu,dialogOpen,hidden}){
  return hasGame&&!paused&&!menu&&!dialogOpen&&!hidden;
 }
-const api={protectGameGestures,fresh,draw,move,cardsAt,hint,moveAvailability,noMoveKey,won,rank,red,suit,foundationFor,tapDestination,controlPreferences,toggleControl,recordScore,undoScore,redoScore,hydrateScores,finishPlan,addResult,xpSpriteTile,landscapeCardWidth,clearLegacyBackCorners};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
+const api={protectGameGestures,fresh,draw,move,cardsAt,hint,moveAvailability,availabilitySteps,positionKey,noMoveKey,won,rank,red,suit,foundationFor,tapDestination,controlPreferences,toggleControl,recordScore,undoScore,redoScore,hydrateScores,finishPlan,addResult,xpSpriteTile,landscapeCardWidth,clearLegacyBackCorners};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
 })();</script><script src="vendor/fflate.js"></script><script src="vendor/deck-import.js"></script><script>(()=>{"use strict";const $=id=>document.getElementById(id), K="miau-paciencia-v1", suits=["♣","♥","♠","♦"], names=["paus","copas","espadas","ouros"], ranks=["","A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 let prev;try{prev=JSON.parse(localStorage.getItem(K)||"null")}catch{}
 const CONTROLS_KEY="miau-paciencia-controls-v1";
@@ -371,7 +463,7 @@ if(backStyle.startsWith("local")&&!activeBack())backStyle="theme";
 if(!localDeck&&deck==="local")deck="theme";
 let gameId=prev?.gameId??newId(), results=Array.isArray(prev?.results)?prev.results:[], pendingFinish=!!prev?.pendingFinish;
 let autoStartRemaining=0, autoTimer=null, celebration=null, winTimer=null, historyReturn=null;
-let noMovePending=false,noMoveTimer=null,dismissedNoMoveKey=null;
+let noMovePending=false,noMoveTimer=null,dismissedNoMoveKey=null,activeNoMoveKey=null;
 const durationText=ms=>{const sec=Math.max(0,Math.floor(ms/1000));return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0")};
 function time(){return elapsed+(start===null?0:Math.max(0,Date.now()-start))}
 function save(){if(!hasGame)return;try{localStorage.setItem(K,JSON.stringify({state,past,future,elapsed:time(),paused,theme,deck,backStyle,gameId,results,pendingFinish}))}catch{}}
@@ -383,7 +475,7 @@ for(const id of ["options","reset"]){
 }
 function show(d){if(!d.open)d.showModal()}
 function pauseGame(){if(!hasGame||$("startMenu").open)return;if(!paused){elapsed=time();start=null;paused=true;clearDrag();selected=null;clue=null;render()}syncMiauGameGestures();save();if(!$("options").open&&!$("reset").open)show($("paused"))}
-function resumeGame(){close($("paused"));if(paused){paused=false;start=Game.won(state)?null:Date.now()}syncMiauGameGestures();save();tick();if(pendingFinish)scheduleFinish();else if(hasGame&&state.moves>0&&!Game.won(state))queueNoMoveCheck()}
+function resumeGame(){close($("paused"));if(paused){paused=false;start=Game.won(state)?null:Date.now()}syncMiauGameGestures();save();tick();if(pendingFinish)scheduleFinish();else if(hasGame&&(state.moves>0||noMovePending)&&!Game.won(state))queueNoMoveCheck()}
 function key(a){return a.kind+":"+a.i+":"+(a.j??"")}
 function el(tag,cls){let x=document.createElement(tag);if(cls)x.className=cls;return x}
 function usesMiauDeck(){return deck==="miau"||(deck==="theme"&&theme==="miau")}
@@ -445,11 +537,15 @@ if(back){b.setAttribute("aria-label","Carta virada");b.tabIndex=-1;b.dataset.cov
 const rank=Game.rank(id), ss=Game.suit(id);
 b.setAttribute("aria-label",ranks[rank]+" de "+names[ss]);
 b.dataset.ref=JSON.stringify(ref);b.onclick=e=>{if(e.detail===0&&controls.tap&&!paused&&!pendingFinish&&!flight&&!Game.won(state))tryTapMove(ref,b)};if(selected&&key(selected)===key(ref))b.classList.add("chosen");
-if(clue&&key(clue[0])===key(ref))markHint(b,"source");
+if(hintSourceMatches(clue,ref))markHint(b,"source");
 let a=el("span","value");a.textContent=ranks[rank];const suitMark=el("small");suitMark.textContent=suits[ss];a.append(suitMark);b.append(a);
 let c=el("span","mid");c.textContent=theme==="miau"&&rank>=11?["😺","😽","😸"][rank-11]:suits[ss];b.append(c);if(usesMiauDeck())decorate(b,names[ss]+"/"+(rank===1?"as":ranks[rank])+".webp");else if(deck==="retro")decorateRetro(b,id);else if(deck==="local"&&localDeck)decorateLocal(b,id);return b;
 }
 function slot(txt,label,ref){const b=el("button","slot");b.type="button";b.textContent=txt;b.setAttribute("aria-label",label);if(ref)b.dataset.ref=JSON.stringify(ref);return b}
+function hintSourceMatches(clue,ref){
+ const from=clue?.[0];if(!from||from.kind!==ref.kind||from.i!==ref.i)return false;
+ return ref.kind==="piles"?Number.isInteger(ref.j)&&ref.j>=from.j:true;
+}
 function markHint(node,role){
  const label=node.getAttribute("aria-label")||"";
  node.dataset.hintLabel=label;
@@ -545,25 +641,54 @@ function canCheckNoMoves(){
  return hasGame&&!paused&&!Game.won(state)&&state.moves>0&&!pendingFinish&&!flight&&!drag&&
   !document.hidden&&!document.body.classList.contains("menu")&&!document.querySelector("dialog[open]");
 }
-function offerNoMoves(availability=Game.moveAvailability(state),explicit=false){
+function offerNoMoves(availability,explicit=false){
  if(!canCheckNoMoves())return;
- if(availability.kind==="move"||availability.kind==="draw"){hideNoMoves();dismissedNoMoveKey=null;return;}
- if(availability.kind!=="blocked"&&availability.kind!=="cycle")return;
- const key=Game.noMoveKey(state);
+ if(availability.kind==="move"||availability.kind==="draw"||availability.kind==="uncertain"){hideNoMoves();dismissedNoMoveKey=null;return;}
+ if(availability.kind!=="blocked"&&availability.kind!=="cycle"&&availability.kind!=="loop"&&availability.kind!=="stalled")return;
+ const key=availability.dismissKey??Game.noMoveKey(state);
  if(!explicit&&dismissedNoMoveKey===key)return;
  $("noMovesText").textContent=availability.kind==="cycle"
   ?"Você pode continuar virando ou reciclando o monte, mas nenhuma carta alcançável oferece uma jogada útil nesta posição. Quer tentar uma nova partida?"
+  :availability.kind==="stalled"?"As últimas jogadas parecem repetir movimentos sem avançar. A busca chegou ao limite sem encontrar um avanço; ainda pode haver outras opções. Você pode continuar, desfazer ou começar outra partida."
+  :availability.kind==="loop"?"As mudanças possíveis parecem repetir posições sem avançar. Não encontrei uma alternativa útil nesta busca. Você pode continuar, desfazer ou começar outra partida."
   :"Não encontrei uma jogada útil nesta posição. Você pode desfazer ou começar outra partida.";
+ activeNoMoveKey=key;
  $("stuckUndo").disabled=!past.length;
  $("noMoves").hidden=false;
 }
-function queueNoMoveCheck(){
+let availabilityJob=null;
+function currentAvailabilityJob(){
+ if(!availabilityJob||availabilityJob.state!==state||availabilityJob.history!==past||
+    availabilityJob.length!==past.length||availabilityJob.last!==past.at(-1)){
+  availabilityJob={state,history:past,length:past.length,last:past.at(-1),
+   steps:Game.availabilitySteps(state,past),result:null,explicit:false};
+ }
+ return availabilityJob;
+}
+function deliverAvailability(job){
+ if(job.explicit){job.explicit=false;showHintResult(job.result);}
+ else offerNoMoves(job.result);
+}
+function queueNoMoveCheck(explicit=false){
  noMovePending=true;
+ const job=currentAvailabilityJob();
+ if(explicit)job.explicit=true;
  if(noMoveTimer!==null)return;
  noMoveTimer=setTimeout(()=>{
   noMoveTimer=null;
-  if(!canCheckNoMoves())return;
-  noMovePending=false;offerNoMoves();
+  if(currentAvailabilityJob()!==job){if(noMovePending)queueNoMoveCheck();return;}
+  if(!canCheckNoMoves()&&!(job.explicit&&state.moves===0&&canCheckHint()))return;
+  if(!job.result){
+   const until=performance.now()+5;
+   // A hard node count limits work even on coarse mobile clocks.
+   for(let i=0;i<4;i++){
+    const next=job.steps.next();
+    if(next.done){job.result=next.value;job.steps=null;break;}
+    if(performance.now()>=until)break;
+   }
+  }
+  if(!job.result){queueNoMoveCheck();return;}
+  noMovePending=false;deliverAvailability(job);
  },0);
 }
 function nearEdge(e){
@@ -752,21 +877,30 @@ window.addEventListener("resize",stopMotion);
 main.addEventListener("scroll",stopMotion,{passive:true});
 $("undo").onclick=()=>{if(!past.length||paused)return;hideNoMoves();pendingFinish=false;const result=Game.undoScore(state,past.pop());future.push(result.redo);state=result.state;if(start===null&&!Game.won(state))start=Date.now();selected=clue=null;status("Jogada desfeita.");render();save();queueNoMoveCheck()};
 $("redo").onclick=()=>{if(!future.length||paused)return;hideNoMoves();pendingFinish=false;past.push(state);state=Game.redoScore(state,future.pop());selected=clue=null;render();if(Game.won(state))recordWin();else status("Jogada refeita.");save();if(!Game.won(state))queueNoMoveCheck()};
+function canCheckHint(){
+ return hasGame&&!paused&&!pendingFinish&&!drag&&!flight&&!document.hidden&&!document.body.classList.contains("menu")&&!document.querySelector("dialog[open]");
+}
 $("hint").onclick=()=>{
- if(paused||pendingFinish||drag||flight||document.querySelector("dialog[open]"))return;
+ if(!canCheckHint())return;
  if(Game.won(state)){status("Você já ganhou esta partida!");return;}
- const availability=Game.moveAvailability(state);
+ const job=currentAvailabilityJob();
+ if(job.result){job.explicit=false;showHintResult(job.result);return;}
+ status("Buscando uma jogada…");
+ queueNoMoveCheck(true);
+};
+function showHintResult(availability){
  clue=availability.hint??(availability.kind==="draw"?[{kind:"stock"},null]:null);
  selected=null;render();
  if(availability.kind==="move"){
   const fromFoundation=clue[0].kind==="found";
-  status(fromFoundation&&!controls.slide?"Dica: ative slide para arrastar a carta 1 da fundação até o espaço 2 (−5 pontos).":
-   fromFoundation?"Dica: arraste a carta 1 da fundação até o espaço 2 (−5 pontos).":
-   controls.slide?"Dica: mova a carta 1 para o destino 2.":"Dica: a carta 1 tem um destino possível (2). O toque pode escolher outro.");
+  status(fromFoundation&&!controls.slide?"Dica: ative slide para arrastar a carta da fundação ao destino destacado (−5 pontos).":
+   fromFoundation?"Dica: arraste a carta da fundação ao destino destacado (−5 pontos).":
+   controls.slide?(availability.exploratory?"Dica: tente essa alternativa com a sequência e o destino destacados.":"Dica: mova a sequência destacada para a carta ou espaço selecionado."):"Dica: a sequência destacada tem um destino possível. O toque pode escolher outro.");
  }else if(availability.kind==="draw")status("Dica: vire ou recicle o monte; há uma carta alcançável.");
+ else if(availability.kind==="uncertain")status("Ainda há movimentos possíveis, mas não encontrei um avanço nesta busca. Tente outra jogada ou Desfazer.");
  else{status("Não encontrei uma jogada útil nesta posição.");offerNoMoves(availability,true);}
-};
-$("stuckContinue").onclick=()=>{dismissedNoMoveKey=Game.noMoveKey(state);hideNoMoves();$("hint").focus()};
+}
+$("stuckContinue").onclick=()=>{dismissedNoMoveKey=activeNoMoveKey??Game.noMoveKey(state);hideNoMoves();$("hint").focus()};
 $("stuckUndo").onclick=()=>{hideNoMoves();$("undo").click();$("undo").focus()};
 $("stuckNew").onclick=()=>{$("new").click()};
 $("pause").onclick=pauseGame;$("resume").onclick=resumeGame;$("paused").addEventListener("cancel",e=>e.preventDefault());
@@ -886,7 +1020,7 @@ function showMenu(){
  show($("startMenu"));save();
 }
 function leaveMenu(){close($("startMenu"));document.body.classList.remove("menu")}
-function newGame(){hideNoMoves();noMovePending=false;dismissedNoMoveKey=null;autoStartRemaining=0;close($("victory"));gameId=newId();pendingFinish=false;hasGame=true;state=Game.fresh();past=[];future=[];elapsed=0;paused=false;start=Date.now();selected=clue=null;leaveMenu();close($("reset"));close($("paused"));status("");render();save()}
+function newGame(){hideNoMoves();noMovePending=false;availabilityJob=null;dismissedNoMoveKey=null;activeNoMoveKey=null;autoStartRemaining=0;close($("victory"));gameId=newId();pendingFinish=false;hasGame=true;state=Game.fresh();past=[];future=[];elapsed=0;paused=false;start=Date.now();selected=clue=null;leaveMenu();close($("reset"));close($("paused"));status("");render();save()}
 $("confirmNew").onclick=()=>{
  if(!$("reset").open)return;
  if(hasGame&&!Game.won(state)){
