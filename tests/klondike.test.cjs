@@ -454,7 +454,7 @@ test('actual pointer handlers return a foundation card only with slide and a val
     clearDrag(){context.drag=null},status(){},el:makeNode,card:makeNode,
     requestAnimationFrame:()=>1,
     document:{elementFromPoint:()=>hit,querySelectorAll:()=>[],body:{append(){}}},
-    renderMove(){},renderCounters(){},scheduleFinish(){},save(){saves++},Game:G,
+    renderMove(){},renderCounters(){},scheduleFinish(){},hideNoMoves(){},queueNoMoveCheck(){},save(){saves++},Game:G,
   };
   const script=html.slice(html.indexOf('function apply(n,refs,'),html.indexOf('const board=$("piles")'));
   runInNewContext(script,context);
@@ -479,4 +479,104 @@ test('actual pointer handlers return a foundation card only with slide and a val
   assert.deepEqual(Array.from(context.state.piles[1],c=>c.id),[2,14]);
   assert.equal(context.past.length,1);assert.equal(context.future.length,0);assert.equal(saves,1);
   callbacks.pointerup(end);assert.equal(saves,1);
+});
+
+test('availability distinguishes useful moves, draw-one reachability and cycling', () => {
+  const s=blank();
+  s.piles[0]=[{id:12,up:true}]; // relocating an entire king pile is not progress
+  assert.equal(G.moveAvailability(s).kind,'blocked');
+  s.stock=[0,14]; // first draw is red two; later black ace is playable
+  const before=JSON.stringify(s);
+  assert.equal(G.moveAvailability(s).kind,'draw');
+  assert.equal(JSON.stringify(s),before);
+  s.stock=[];s.waste=[0,14]; // playable black ace only after recycle
+  const key=G.noMoveKey(s);
+  assert.equal(G.moveAvailability(s).kind,'draw');
+  const recycled=G.draw(s);
+  assert.equal(G.noMoveKey(recycled),key);
+  s.waste=[14,16];s.stock=[];
+  assert.equal(G.moveAvailability(s).kind,'cycle');
+  s.piles[1]=[{id:2,up:true}]; // red two becomes reachable after recycling
+  assert.equal(G.moveAvailability(s).kind,'draw');
+  s.waste=[14];
+  assert.equal(G.moveAvailability(s).kind,'move');
+  assert.equal(G.moveAvailability(s).hint[0].kind,'waste');
+  s.waste=[];s.stock=[];s.found[0]=[13,14];
+  assert.equal(G.moveAvailability(s).kind,'move');
+  assert.equal(G.moveAvailability(s).hint[0].kind,'found');
+  s.found[0]=[];
+  s.piles[2]=[{id:8,up:false},{id:25,up:true}]; // king can uncover a card
+  assert.equal(G.moveAvailability(s).kind,'move');
+  assert.equal(G.moveAvailability(s).hint[0].i,2);
+  const won={...blank(),found:Array.from({length:4},(_,i)=>Array.from({length:13},(_,j)=>13*i+j))};
+  assert.equal(G.moveAvailability(won).kind,'won');
+});
+
+test('no useful move suggestion waits for active board and never changes the game', () => {
+  const s={...blank(),moves:10,score:100,waste:[14,16]};
+  const before=JSON.stringify(s);
+  const nodes={noMoves:{hidden:true},noMovesText:{},stuckUndo:{},hint:{focus(){}},new:{click(){newRequests++}},undo:{click(){undoRequests++},focus(){}},stuckContinue:{},stuckNew:{}};
+  let newRequests=0,undoRequests=0,queued=[],modal=false,menu=false;
+  const ctx={Game:G,state:s,hasGame:true,paused:false,pendingFinish:false,flight:null,drag:null,
+    past:[s],noMovePending:false,noMoveTimer:null,dismissedNoMoveKey:null,$:id=>nodes[id],
+    document:{hidden:false,body:{classList:{contains:()=>menu}},querySelector:()=>modal?{}:null},
+    setTimeout(fn){queued.push(fn);return queued.length}};
+  runInNewContext(html.slice(html.indexOf('function hideNoMoves()'),html.indexOf('function nearEdge(e)')),ctx);
+  runInNewContext(html.slice(html.indexOf('$("stuckContinue").onclick'),html.indexOf('$("pause").onclick')),ctx);
+  function flush(){const fn=queued.shift();if(fn)fn()}
+  ctx.drag={};ctx.queueNoMoveCheck();flush();assert.equal(nodes.noMoves.hidden,true);
+  ctx.drag=null;ctx.flight={};ctx.queueNoMoveCheck();flush();assert.equal(nodes.noMoves.hidden,true);
+  ctx.flight=null;ctx.pendingFinish=true;ctx.queueNoMoveCheck();flush();assert.equal(nodes.noMoves.hidden,true);
+  ctx.pendingFinish=false;modal=true;ctx.queueNoMoveCheck();flush();assert.equal(nodes.noMoves.hidden,true);
+  modal=false;ctx.state={...s,moves:0};ctx.queueNoMoveCheck();flush();assert.equal(nodes.noMoves.hidden,true);
+  ctx.state=s;ctx.queueNoMoveCheck();flush();assert.equal(nodes.noMoves.hidden,false);
+  assert.match(nodes.noMovesText.textContent,/virando ou reciclando/);
+  assert.equal(JSON.stringify(ctx.state),before);
+  nodes.stuckContinue.onclick();assert.equal(nodes.noMoves.hidden,true);
+  ctx.state=G.draw(s);ctx.queueNoMoveCheck();flush();assert.equal(nodes.noMoves.hidden,true); // same cycle
+  ctx.offerNoMoves(G.moveAvailability(ctx.state),true);assert.equal(nodes.noMoves.hidden,false);
+  nodes.stuckNew.onclick();assert.equal(newRequests,1);assert.equal(ctx.state.score,100); // existing confirmation is requested
+  nodes.stuckUndo.onclick();assert.equal(undoRequests,1);assert.equal(nodes.noMoves.hidden,true);
+  ctx.paused=true;ctx.queueNoMoveCheck();flush();assert.equal(nodes.noMoves.hidden,true);
+  assert.match(html,/\$\("new"\)\.onclick=\(\)=>\{stopMotion\(\);show\(\$\("reset"\)\)\}/);
+});
+
+test('hint marks numbered source and destination and clears accessibility labels', () => {
+  const make=label=>{
+    const classes=new Set(),attrs={'aria-label':label};
+    return {dataset:{},classes,attrs,classList:{add:(...xs)=>xs.forEach(x=>classes.add(x)),remove:(...xs)=>xs.forEach(x=>classes.delete(x))},
+      getAttribute:k=>attrs[k],setAttribute:(k,v)=>attrs[k]=v};
+  };
+  const from=make('Dois de copas'),to=make('Três de paus');
+  const ctx={clue:[{kind:'waste',i:0},{kind:'piles',i:1}],document:{querySelectorAll:()=>[from,to]}};
+  runInNewContext(html.slice(html.indexOf('function markHint('),html.indexOf('function container(ref)')),ctx);
+  ctx.markHint(from,'source');ctx.markDestination({lastElementChild:to},{kind:'piles',i:1});
+  assert.equal(from.classes.has('hint-source'),true);assert.equal(to.classes.has('hint-dest'),true);
+  assert.match(from.attrs['aria-label'],/origem sugerida/);assert.match(to.attrs['aria-label'],/destino sugerido/);
+  ctx.clearHintVisuals();assert.equal(from.classes.size,0);assert.equal(to.classes.size,0);
+  assert.equal(from.attrs['aria-label'],'Dois de copas');assert.equal(to.attrs['aria-label'],'Três de paus');
+  assert.match(html,/prefers-reduced-motion:no-preference\)\{\.hinted\{animation:hint-glow/);
+});
+
+test('restored blocked game rechecks on Continue without requiring a hint', () => {
+  const state={...blank(),moves:12,score:83,waste:[14,16]};
+  const initial=JSON.stringify(state);
+  const nodes={paused:{},noMoves:{hidden:true},noMovesText:{},stuckUndo:{}};
+  let queued=[],saved=0;
+  const ctx={Game:G,state,hasGame:true,paused:true,pendingFinish:false,flight:null,drag:null,
+    past:[state],noMovePending:false,noMoveTimer:null,dismissedNoMoveKey:null,$:id=>nodes[id],
+    document:{hidden:false,body:{classList:{contains:()=>false}},querySelector:()=>null},
+    setTimeout(fn){queued.push(fn);return queued.length},close(){},syncMiauGameGestures(){},
+    save(){saved++},tick(){},scheduleFinish(){assert.fail('unexpected auto-finish')},start:null};
+  runInNewContext(html.slice(html.indexOf('function hideNoMoves()'),html.indexOf('function nearEdge(e)')),ctx);
+  runInNewContext(html.slice(html.indexOf('function resumeGame()'),html.indexOf('function key(a)')),ctx);
+  ctx.resumeGame();
+  assert.equal(ctx.paused,false);
+  assert.equal(queued.length,1);
+  queued.shift()();
+  assert.equal(nodes.noMoves.hidden,false);
+  assert.equal(JSON.stringify(ctx.state),initial);
+  assert.equal(saved,1);
+  // Do not dismantle the layout under a drag or a modal.
+  assert.match(html,/body:has\(dialog\[open\]\) #noMoves,body:has\(\.drag-layer\) #noMoves\{visibility:hidden;pointer-events:none\}/);
 });
