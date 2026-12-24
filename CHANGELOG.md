@@ -1,5 +1,10 @@
 # Alterações
 
+## 0.2.7
+
+- Em Ajustes, escolha Ativar slide, Ativar toque ou os dois juntos. Um toque move a carta ou sequência para um destino permitido, sem prometer a melhor jogada.
+- Ajustes organizados em gavetas de controles, aparência e baralho; escolhas de acessibilidade guardadas no aparelho.
+
 ## 0.2.6
 
 - Protege as laterais do tabuleiro contra gestos acidentais de voltar durante a partida no Android; os gestos normais retornam ao pausar ou abrir os menus.
