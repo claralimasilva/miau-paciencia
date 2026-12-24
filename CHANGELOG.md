@@ -1,6 +1,6 @@
 # Alterações
 
-## Próxima versão
+## 0.2.8
 
 - Com slide ativado, arraste a carta superior da fundação para uma coluna permitida. A jogada válida custa 5 pontos, sem usar Desfazer. O toque não retira cartas da fundação.
 
