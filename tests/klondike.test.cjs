@@ -317,3 +317,83 @@ test('gesture bridge unblocks actual touch edges only while Android confirms pro
   sandbox.menu=true; sandbox.window.syncMiauGameGestures();
   assert.deepEqual(calls,[true,false,false,true,false]);
 });
+
+test('tap chooses legal foundation, occupied column and then an empty column, without mutating the game', () => {
+  const s = blank();
+  const waste = { kind: 'waste', i: 0 };
+  s.waste = [13];
+  const snapshot = JSON.stringify(s);
+  assert.equal(G.tapDestination(s, waste).kind, 'found');
+  assert.equal(G.tapDestination(s, waste).i, 0);
+  assert.equal(JSON.stringify(s), snapshot);
+  s.waste = [14]; // red two, no compatible foundation
+  s.piles[4] = [{ id: 2, up: true }];
+  assert.equal(G.tapDestination(s, waste).i, 4);
+  assert.ok(G.move(s,waste,G.tapDestination(s,waste)));
+  s.piles[4] = [{ id: 15, up: true }];
+  assert.equal(G.tapDestination(s, waste), null);
+  s.waste = [25]; // king can only move to empty column
+  assert.equal(G.tapDestination(s, waste).i, 0);
+});
+
+test('tap moves legal sequences, rejects covered or invalid stacks, and can move back from a foundation', () => {
+  const s=blank();
+  s.piles[0]=[{id:6,up:false},{id:11,up:true},{id:23,up:true}];
+  s.piles[3]=[{id:25,up:true}];
+  assert.equal(G.tapDestination(s,pile(0,0)),null);
+  const dest=G.tapDestination(s,pile(0,1));
+  assert.equal(dest.i,3);
+  assert.deepEqual(Array.from(G.move(s,pile(0,1),dest).piles[3],c=>c.id),[25,11,23]);
+  s.piles[0][2].id=24; // no longer alternating descending
+  assert.equal(G.tapDestination(s,pile(0,1)),null);
+  s.found[0]=[0];
+  s.piles[1]=[{id:14,up:true}];
+  assert.equal(G.tapDestination(s,found(0)).i,1);
+});
+
+test('controls are independent and default to traditional drag; disabling both is rejected', () => {
+  const plain=x=>JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plain(G.controlPreferences()),{slide:true,tap:false});
+  assert.deepEqual(plain(G.controlPreferences({slide:false,tap:false})),{slide:true,tap:false});
+  assert.deepEqual(plain(G.toggleControl({slide:true,tap:false},"tap",true)),{slide:true,tap:true});
+  assert.deepEqual(plain(G.toggleControl({slide:true,tap:true},"slide",false)),{slide:false,tap:true});
+  assert.equal(G.toggleControl({slide:false,tap:true},"tap",false),null);
+  assert.deepEqual(plain(G.toggleControl({slide:false,tap:true},"slide",true)),{slide:true,tap:true});
+  assert.match(html,/miau-paciencia-controls-v1/);
+  assert.match(html,/localStorage\.setItem\(CONTROLS_KEY,JSON\.stringify\(controls\)\)/);
+});
+
+test('tap-only rejects drags; single activation moves once; drag mode retains double tap foundation', () => {
+  const callbacks={};
+  const source={};
+  let moves=0,foundation=0,drags=0;
+  const context={window:{addEventListener:(name,fn)=>callbacks[name]=fn},
+    drag:null,lastTap:null,touches:new Set(),controls:{slide:false,tap:true},
+    performance:{now:()=>100},nearEdge:()=>false,
+    clearDrag(){context.drag=null},key:r=>r.kind+":"+r.i+":"+r.j,
+    tryTapMove(){moves++},tryFoundation(){foundation++},status(){},
+    document:{elementFromPoint:()=>({closest:s=>s==="[data-ref]"?source:null}),querySelectorAll:()=>[]},
+    apply(){drags++},Game:G};
+  const segment=html.slice(html.indexOf('window.addEventListener("pointermove",'),html.indexOf('window.addEventListener("pointercancel",'));
+  runInNewContext(segment, context);
+  function reset(){context.drag={pointer:1,x:20,y:20,time:1,ref:pile(0,0),ids:[13],sources:[source],proxy:null}}
+  const event={pointerId:1,clientX:20,clientY:20,pointerType:"touch"};
+  reset();callbacks.pointermove({...event,clientX:45});assert.equal(context.drag,null);callbacks.pointerup({...event,clientX:45});assert.equal(moves,0);
+  reset();callbacks.pointerup(event);assert.equal(moves,1);assert.equal(context.lastTap,null);
+  context.controls={slide:true,tap:true};
+  reset();callbacks.pointerup(event);assert.equal(moves,2);assert.equal(foundation,0);
+  context.controls={slide:true,tap:false};
+  reset();callbacks.pointerup(event);assert.equal(moves,2);assert.equal(foundation,0);
+  reset();callbacks.pointerup(event);assert.equal(foundation,1);
+  assert.equal(drags,0);
+});
+
+test('settings use distinct accessible disclosures and both switches, preserve deck and update controls', () => {
+  const options=html.match(/<dialog id="options"[\s\S]*?<\/dialog>/)[0];
+  assert.match(options,/<summary>Controles e acessibilidade<\/summary>/);
+  assert.match(options,/<summary>Aparência<\/summary>/);
+  assert.match(options,/<summary>Baralho e versos<\/summary>/);
+  assert.match(options,/id="slideEnabled" type="checkbox" role="switch"/);
+  assert.match(options,/id="tapEnabled" type="checkbox" role="switch"/);
+  for(const id of ['deckClassic','deckLocal','importDeck','backStyle','importBack','checkAppUpdate','closeOptions'])assert.equal((options.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+});

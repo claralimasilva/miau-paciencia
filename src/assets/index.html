@@ -118,6 +118,33 @@ body.miau #pause::before{content:'Ⅱ'}body.miau .tools button:disabled{opacity:
  body.miau .header-actions button,body.miau .tools button{background:#472d3d;border-color:#8b5670;color:#ffeaf3;box-shadow:none}
  body.miau .tools button::before{color:#ffb0ce}
 }
+/* Adjustments: disclose independent groups, maintain generous targets and device theme. */
+#options{width:min(92vw,390px);max-width:min(92vw,390px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;padding:16px;overscroll-behavior:contain}
+#options h2{font-size:1.3rem;margin:0 0 12px}
+.option-drawer{border:1px solid var(--trim);border-radius:12px;margin:0 0 12px;background:var(--panel);overflow:hidden}
+.option-drawer>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:12px;font-weight:750;list-style:none;cursor:pointer}
+.option-drawer>summary::-webkit-details-marker{display:none}
+.option-drawer>summary::after{content:"+";flex:none;font-size:1.1rem}
+.option-drawer[open]>summary::after{content:"−"}
+.option-drawer>summary:focus-visible{outline:3px solid var(--mark);outline-offset:-3px}
+.option-content{padding:0 12px 12px;border-top:1px solid var(--trim);overflow-wrap:anywhere}
+.option-content p{margin:12px 0 8px}.option-content button{min-height:48px;margin:4px 8px 4px 0;white-space:normal}
+.option-content .deck-buttons,.option-content .deck-import{gap:8px}
+.option-content .deck-buttons button,.option-content .deck-import button{margin:0;flex:1 1 auto}
+.control-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 0;cursor:pointer}
+.control-row+.control-row{border-top:1px solid var(--trim)}
+.control-row span{flex:1;min-width:0}.control-row small{display:block;font-size:.85rem;line-height:1.4;margin-top:4px}
+.control-row input{appearance:none;flex:0 0 48px;width:48px;height:28px;border:2px solid var(--trim);border-radius:99px;background:var(--dark);position:relative;margin:0;cursor:pointer}
+.control-row input::before{content:"";position:absolute;width:20px;height:20px;left:2px;top:2px;border-radius:50%;background:#fff}
+.control-row input:checked{background:var(--top)}
+.control-row input:checked::before{left:22px}
+.control-row input:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
+#controlStatus{font-size:.85rem;margin:8px 0 0;min-height:1.25em}
+.option-footer{display:flex;flex-direction:column;gap:8px;position:sticky;bottom:0;background:var(--panel);padding-top:8px}
+.option-footer p{margin:0}.option-footer p:has(a[hidden]){display:none}
+.option-footer button{width:100%;min-height:48px;margin:0}
+body.no-slide .card[data-ref]:not(.stock-control){touch-action:pan-y}
+@media(prefers-reduced-motion:no-preference){.option-drawer[open]>.option-content{animation:option-open .16s ease-out both}@keyframes option-open{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}}
 </style>
 <body class="menu"><header id="gameHeader"><h1><span class="classic-mark" aria-hidden="true">♠</span><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="5" cy="9.5" rx="2.25" ry="3" transform="rotate(-22 5 9.5)"/><ellipse cx="10" cy="5.7" rx="2.2" ry="3"/><ellipse cx="15" cy="5.7" rx="2.2" ry="3"/><ellipse cx="20" cy="9.5" rx="2.25" ry="3" transform="rotate(22 20 9.5)"/><path d="M12 10c-2.5 0-3.3 2.4-5.7 4.3-4.4 3.5-1 7.1 2.4 5.5 2.6-1.3 4.5-1.3 7.1 0 3.4 1.6 6.8-2 2.4-5.5C15.8 12.4 14.5 10 12 10Z"/></svg></span>Miau Paciência</h1><div class="header-actions"><button type="button" id="scores" aria-label="Histórico de pontos" title="Histórico de pontos">🏆</button><button type="button" id="settings" class="gear">⚙ <span>Ajustes</span></button></div></header>
 <main>
@@ -126,9 +153,9 @@ body.miau #pause::before{content:'Ⅱ'}body.miau .tools button:disabled{opacity:
 <section class="grid" id="piles" aria-label="Sete colunas de cartas"></section><p id="message" role="status"></p><button type="button" id="skipFinish" class="victory-skip" hidden>Pular animação</button></div></main>
 <nav class="tools" id="gameCommands" aria-label="Comandos"><button id="new">Nova</button><button id="pause">Pausar</button><button id="undo">Desfazer</button><button id="redo">Refazer</button><button id="hint">Dica</button></nav>
 <dialog id="startMenu" aria-labelledby="menuTitle"><div class="crest" aria-hidden="true">♠</div><h2 id="menuTitle">Miau Paciência</h2><button id="homeNew">Novo jogo</button><button id="homeContinue">Continuar jogo</button><button id="homeScores">🏆 Histórico de pontos</button><p id="homeStatus" hidden>Você ainda não tem uma partida salva.</p></dialog><dialog id="paused"><h2>Partida pausada</h2><p>Suas cartas ficaram guardadas.</p><button id="resume" autofocus>Continuar</button><button id="goHome">Menu inicial</button></dialog>
-<dialog id="options"><h2>Ajustes</h2><p>Tema do jogo: <strong id="themeLabel"></strong></p><button id="xp">Clássico XP</button><button id="miau">Padrão Miau</button><p><strong>Frente das cartas</strong></p><div class="deck-buttons"><button id="deckTheme">Do tema</button><button id="deckClassic">Clássico</button><button id="deckMiau">Ilustrado Miau</button><button id="deckRetro">Retrô em pixel art</button><button id="deckLocal" hidden>Importado</button></div><div class="deck-import"><button id="importDeck">Importar baralho (PNG ou ZIP)</button><button id="removeDeck" hidden>Remover importado</button><input type="file" id="localDeckFile" accept="image/png,.zip,application/zip,application/x-zip-compressed" hidden></div>
+<dialog id="options" aria-labelledby="optionsTitle"><h2 id="optionsTitle">Ajustes</h2><details class="option-drawer" open><summary>Controles e acessibilidade</summary><div class="option-content"><label class="control-row"><span><strong>Ativar slide</strong><small>Arraste uma carta ou sequência até o destino.</small></span><input id="slideEnabled" type="checkbox" role="switch" checked></label><label class="control-row"><span><strong>Ativar toque</strong><small>Um toque move a carta ou sequência para um destino permitido. Pode não ser a melhor jogada.</small></span><input id="tapEnabled" type="checkbox" role="switch"></label><p id="controlStatus" role="status">Você pode usar os dois controles juntos.</p></div></details><details class="option-drawer"><summary>Aparência</summary><div class="option-content"><p>Tema do jogo: <strong id="themeLabel"></strong></p><button id="xp">Clássico XP</button><button id="miau">Padrão Miau</button></div></details><details class="option-drawer"><summary>Baralho e versos</summary><div class="option-content"><p><strong>Frente das cartas</strong></p><div class="deck-buttons"><button id="deckTheme">Do tema</button><button id="deckClassic">Clássico</button><button id="deckMiau">Ilustrado Miau</button><button id="deckRetro">Retrô em pixel art</button><button id="deckLocal" hidden>Importado</button></div><div class="deck-import"><button id="importDeck">Importar baralho (PNG ou ZIP)</button><button id="removeDeck" hidden>Remover importado</button><input type="file" id="localDeckFile" accept="image/png,.zip,application/zip,application/x-zip-compressed" hidden></div>
 <p><label for="backStyle"><strong>Verso das cartas</strong></label></p><select id="backStyle" class="deck-select"><option value="theme">Do tema</option><option value="classic">Clássico</option><option value="miau">Miau Luar</option><option value="retro">Retrô em pixel art</option></select>
-<div class="deck-import"><button id="importBack">Importar verso (PNG ou ZIP)</button><button id="removeBack" hidden>Remover verso importado</button></div><p id="deckImportStatus" role="status"></p><p>Arraste a carta ou sequência até o destino.</p><p><a id="checkAppUpdate" href="https://appassets.androidplatform.net/native-update" hidden>Atualizar</a></p><button id="closeOptions">Voltar ao jogo</button></dialog>
+<div class="deck-import"><button id="importBack">Importar verso (PNG ou ZIP)</button><button id="removeBack" hidden>Remover verso importado</button></div><p id="deckImportStatus" role="status"></p></div></details><div class="option-footer"><p><a id="checkAppUpdate" href="https://appassets.androidplatform.net/native-update" hidden>Atualizar</a></p><button id="closeOptions">Voltar ao jogo</button></div></dialog>
 <dialog id="scoreHistory" aria-labelledby="scoreTitle"><h2 id="scoreTitle">Histórico de pontos</h2><p id="scoreBest"></p><ol class="score-list" id="scoreEntries"></ol><button id="closeScores">Voltar</button></dialog>
 <dialog id="victory" aria-labelledby="winTitle"><h2 id="winTitle">Você ganhou! Miau! 🐾</h2><p id="winScore"></p><button id="winNew">Novo jogo</button><button id="winScores">Ver histórico</button><button id="winClose">Voltar ao tabuleiro</button></dialog>
 <dialog id="reset"><h2>Começar outra partida?</h2><p>Ao confirmar, uma partida ainda não vencida será registrada como derrota.</p><button id="confirmNew">Nova partida</button><button id="cancelNew">Cancelar</button></dialog>
@@ -195,6 +222,26 @@ function foundationFor(s,ref){
  }
  return null;
 }
+function tapDestination(s,ref){
+ if(!ref||!["piles","waste","found"].includes(ref.kind)||!cardsAt(s,ref).length)return null;
+ const foundation=foundationFor(s,ref);if(foundation)return foundation;
+ for(const empty of [false,true]){
+  for(let i=0;i<s.piles.length;i++){
+   if((s.piles[i].length===0)!==empty)continue;
+   const dest={kind:"piles",i};
+   if(move(s,ref,dest))return dest;
+  }
+ }
+ return null;
+}
+function controlPreferences(value){
+ const slide=value?.slide!==false,tap=value?.tap===true;
+ return slide||tap?{slide,tap}:{slide:true,tap:false};
+}
+function toggleControl(current,kind,enabled){
+ const next={...controlPreferences(current),[kind]:!!enabled};
+ return next.slide||next.tap?next:null;
+}
 const won=s=>s.found.every(p=>p.length===13);
 function finishPlan(s){
  // Never draw hidden cards or choose an otherwise consequential move for the player.
@@ -248,9 +295,23 @@ function addResult(results,result){
 function protectGameGestures({hasGame,paused,menu,dialogOpen,hidden}){
  return hasGame&&!paused&&!menu&&!dialogOpen&&!hidden;
 }
-const api={protectGameGestures,fresh,draw,move,cardsAt,hint,won,rank,red,suit,foundationFor,recordScore,undoScore,redoScore,hydrateScores,finishPlan,addResult,xpSpriteTile,landscapeCardWidth,clearLegacyBackCorners};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
+const api={protectGameGestures,fresh,draw,move,cardsAt,hint,won,rank,red,suit,foundationFor,tapDestination,controlPreferences,toggleControl,recordScore,undoScore,redoScore,hydrateScores,finishPlan,addResult,xpSpriteTile,landscapeCardWidth,clearLegacyBackCorners};if(typeof module!=="undefined")module.exports=api;else globalThis.Game=api;
 })();</script><script src="vendor/fflate.js"></script><script src="vendor/deck-import.js"></script><script>(()=>{"use strict";const $=id=>document.getElementById(id), K="miau-paciencia-v1", suits=["♣","♥","♠","♦"], names=["paus","copas","espadas","ouros"], ranks=["","A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 let prev;try{prev=JSON.parse(localStorage.getItem(K)||"null")}catch{}
+const CONTROLS_KEY="miau-paciencia-controls-v1";
+let controls=Game.controlPreferences();
+try{controls=Game.controlPreferences(JSON.parse(localStorage.getItem(CONTROLS_KEY)||"null"))}catch{}
+function renderControls(){
+ $("slideEnabled").checked=controls.slide;$("tapEnabled").checked=controls.tap;
+ document.body.classList.toggle("no-slide",!controls.slide);
+}
+function changeControl(kind,enabled){
+ const next=Game.toggleControl(controls,kind,enabled);
+ if(!next){renderControls();$("controlStatus").textContent="Mantenha pelo menos um controle ativado.";return}
+ controls=next;lastTap=null;clearDrag();renderControls();
+ try{localStorage.setItem(CONTROLS_KEY,JSON.stringify(controls));$("controlStatus").textContent="Você pode usar os dois controles juntos."}catch{$("controlStatus").textContent="Não foi possível guardar a preferência neste aparelho."}
+}
+
 let state=prev?.state??Game.fresh(), past=prev?.past??[], future=prev?.future??[], elapsed=prev?.elapsed??0, theme=prev?.theme??"xp", deck=prev?.deck??"theme", paused=true, start=null, selected=null, clue=null, hasGame=Boolean(prev?.state);
 ({state,past,future}=Game.hydrateScores({state,past,future}));
 const newId=()=>globalThis.crypto?.randomUUID?.()??String(Date.now())+"-"+Math.random();
@@ -340,7 +401,7 @@ const b=el("button","card "+(back?"back ":Game.red(id)?"red ":"")+(next?"cover-n
 if(back){b.setAttribute("aria-label","Carta virada");b.tabIndex=-1;b.dataset.covered="1";paintBack(b);return b}
 const rank=Game.rank(id), ss=Game.suit(id);
 b.setAttribute("aria-label",ranks[rank]+" de "+names[ss]);
-b.dataset.ref=JSON.stringify(ref);if(selected&&key(selected)===key(ref))b.classList.add("chosen");
+b.dataset.ref=JSON.stringify(ref);b.onclick=e=>{if(e.detail===0&&controls.tap&&!paused&&!pendingFinish&&!flight&&!Game.won(state))tryTapMove(ref,b)};if(selected&&key(selected)===key(ref))b.classList.add("chosen");
 if(clue&&key(clue[0])===key(ref))b.classList.add("hinted");
 let a=el("span","value");a.textContent=ranks[rank];const suitMark=el("small");suitMark.textContent=suits[ss];a.append(suitMark);b.append(a);
 let c=el("span","mid");c.textContent=theme==="miau"&&rank>=11?["😺","😽","😸"][rank-11]:suits[ss];b.append(c);if(usesMiauDeck())decorate(b,names[ss]+"/"+(rank===1?"as":ranks[rank])+".webp");else if(deck==="retro")decorateRetro(b,id);else if(deck==="local"&&localDeck)decorateLocal(b,id);return b;
@@ -379,7 +440,7 @@ function renderCounters(){
  $("undo").disabled=!past.length;$("redo").disabled=!future.length;tick();fitLandscape();
 }
 function render(){
- stopMotion();
+ stopMotion();renderControls();
  document.body.classList.toggle("miau",theme==="miau");for(const [id,value] of [["deckTheme","theme"],["deckClassic","classic"],["deckMiau","miau"],["deckRetro","retro"],["deckLocal","local"]])$(id).setAttribute("aria-pressed",String(deck===value));$("themeLabel").textContent=theme==="miau"?"Padrão Miau":"Clássico XP";
  $("deckLocal").hidden=$("removeDeck").hidden=!localDeck;
  const backControl=$("backStyle");
@@ -514,6 +575,18 @@ function tryFoundation(ref,source){
  const origin={node:visualCard(source),rect:source.getBoundingClientRect()};
  if(apply(Game.move(state,ref,dest),[ref,dest]))animateFlight(origin,$("top").children[dest.i+3].firstElementChild);
 }
+function tryTapMove(ref,source){
+ if(paused||pendingFinish||flight||Game.won(state))return;
+ const dest=Game.tapDestination(state,ref);
+ if(!dest){status("Nenhum destino permitido para esta carta agora.");return}
+ const ids=Game.cardsAt(state,ref),next=Game.move(state,ref,dest);
+ if(!next)return;
+ const origin=ids.length===1?{node:visualCard(source),rect:source.getBoundingClientRect()}:null;
+ if(apply(next,[ref,dest])&&origin){
+  const arrival=dest.kind==="found"?$("top").children[dest.i+3].firstElementChild:$("piles").children[dest.i].lastElementChild;
+  animateFlight(origin,arrival);
+ }
+}
 window.addEventListener("pointerdown",e=>{
  if(e.pointerType!=="touch")return;
  touches.add(e.pointerId);
@@ -544,7 +617,7 @@ window.addEventListener("pointermove",e=>{
  if(!d.proxy){
   if(Math.hypot(dx,dy)<tapSlop)return;
   lastTap=null;
-  if(d.stock){clearDrag();return;}
+  if(d.stock||!controls.slide){clearDrag();return;}
   clue=null;document.querySelectorAll(".hinted").forEach(el=>el.classList.remove("hinted"));
   d.sources.forEach(el=>el.classList.add("drag-from"));
   d.proxy=el("div","drag-proxy");d.proxy.setAttribute("aria-hidden","true");d.proxy.inert=true;
@@ -573,6 +646,7 @@ window.addEventListener("pointerup",e=>{
  if(d.stock){if(tapped&&hit?.closest(".stock-control")===d.stock)requestDraw();return;}
  const source=d.sources[0];
  if(!tapped||hit?.closest("[data-ref]")!==source){lastTap=null;return;}
+ if(controls.tap){lastTap=null;tryTapMove(d.ref,source);return;}
  const now=performance.now(),coord={x:e.clientX,y:e.clientY};
  const tag=key(d.ref)+":"+d.ids[0]+":"+e.pointerType;
  const touch=e.pointerType==="touch";
@@ -591,7 +665,8 @@ $("undo").onclick=()=>{if(!past.length||paused)return;pendingFinish=false;const 
 $("redo").onclick=()=>{if(!future.length||paused)return;pendingFinish=false;past.push(state);state=Game.redoScore(state,future.pop());selected=clue=null;render();if(Game.won(state))recordWin();else status("Jogada refeita.");save()};
 $("hint").onclick=()=>{if(paused)return;if(Game.won(state)){status("Você já ganhou esta partida!");return;}clue=Game.hint(state);selected=null;render();status(clue?"Dica: mova a carta destacada para o espaço marcado.":state.stock.length||state.waste.length?"Dica: vire outra carta do monte.":"Não encontrei outra jogada. Tente Desfazer.")};
 $("pause").onclick=pauseGame;$("resume").onclick=resumeGame;$("paused").addEventListener("cancel",e=>e.preventDefault());
-$("settings").onclick=()=>{stopMotion();show($("options"))};$("closeOptions").onclick=()=>{close($("options"));if(paused)show($("paused"));else if(pendingFinish)scheduleFinish()};
+$("slideEnabled").onchange=e=>changeControl("slide",e.target.checked);$("tapEnabled").onchange=e=>changeControl("tap",e.target.checked);
+$("settings").onclick=()=>{stopMotion();renderControls();show($("options"))};$("closeOptions").onclick=()=>{close($("options"));if(paused)show($("paused"));else if(pendingFinish)scheduleFinish()};
 for(const t of ["xp","miau"])$(t).onclick=()=>{theme=t;render();save()};
 for(const [id,value] of [["deckTheme","theme"],["deckClassic","classic"],["deckMiau","miau"],["deckRetro","retro"],["deckLocal","local"]])$(id).onclick=()=>{deck=value;render();save()};
 const importStatus=m=>$("deckImportStatus").textContent=m;
